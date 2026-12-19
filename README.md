@@ -49,7 +49,7 @@ On **iOS 27+**, onboarding and **Settings → Automation Setup** provide 1-tap i
    - `abstain` or validation/runtime failure opens or updates an `SmsReviewCase` while retaining evidence.
    - Companion alerts across channels (e.g., Apple Pay tap + bank notification/SMS for the same payment) merge cleanly onto the existing transaction via `TransactionLinkedAlert` without double-counting.
    - `posted` with a unique confirmed `SmsAccountAlias` (or eligible auto-created app/account) and clear of the 5-minute (`300` seconds) duplicate window `(accountID, direction, minorUnits, currency)` automatically persists `Transaction`, `SmsTransactionRevision`, and `.persisted` operation state.
-   - `posted` with an unresolved/ambiguous account or a matching transaction within 300 seconds routes to `SmsReviewCase` (`account_resolution_unresolved`, `account_resolution_ambiguous`, or `duplicate_possible`) for confirmation in the 4-field tap-word editor (`UnifiedGroundedEditorSheet`).
+   - `posted` with an unresolved/ambiguous account, a same-source repeat matching `(accountID, direction, minorUnits, currency)` within 300 seconds, or an ambiguous/delayed cross-source match routes to `SmsReviewCase` (`account_resolution_unresolved`, `account_resolution_ambiguous`, or `duplicate_possible`) for confirmation in the 4-field tap-word editor (`UnifiedGroundedEditorSheet`).
 
 ```mermaid
 flowchart LR
