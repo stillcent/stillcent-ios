@@ -5,6 +5,7 @@ import SwiftUI
 struct AutomationSetupView: View {
     let capabilities: ShortcutPlatformCapabilities
 
+    @AlertSourceState private var alertSources
     @Query private var shortcutAlerts: [InboxAlert]
 
     init(capabilities: ShortcutPlatformCapabilities = .current) {
@@ -20,7 +21,7 @@ struct AutomationSetupView: View {
     }
 
     private var orderedTemplates: [ShortcutTemplate] {
-        ShortcutTemplate.ordered(for: capabilities)
+        ShortcutTemplate.ordered(for: capabilities, includeBankSMS: alertSources.bankSMSEnabled)
     }
 
     var body: some View {
@@ -35,6 +36,32 @@ struct AutomationSetupView: View {
                         connectionStatus: snapshot.status(for: template.kind),
                         stepIndex: index + 1
                     )
+                }
+
+                sectionCard("ALERT CHANNELS") {
+                    Toggle(
+                        isOn: Binding(
+                            get: { alertSources.bankSMSEnabled },
+                            set: { $alertSources.setBankSMSEnabled($0) }
+                        )
+                    ) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Bank SMS Alerts")
+                                .font(DirectionBFont.bodyMedium)
+                                .foregroundStyle(DirectionBColor.inkPrimary)
+                            Text(
+                                alertSources.bankSMSEnabled
+                                    ? "Show Bank SMS shortcut setup and accept incoming SMS alerts"
+                                    : "Off — Bank SMS setup is hidden and SMS alerts are ignored"
+                            )
+                            .font(DirectionBFont.caption)
+                            .foregroundStyle(DirectionBColor.inkMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .tint(DirectionBColor.vermilion)
+                    .padding(14)
+                    .accessibilityIdentifier("automation-bank-sms-toggle")
                 }
 
                 if let shortcutsURL = URL(string: "shortcuts://") {

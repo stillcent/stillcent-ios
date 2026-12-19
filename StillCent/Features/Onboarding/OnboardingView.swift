@@ -13,8 +13,12 @@ struct OnboardingView: View {
         ShortcutPlatformCapabilities.current
     }
 
+    private var showsBankSMS: Bool {
+        PrimaryCurrencySettings.isSMSHeavyCurrency(primaryCurrency)
+    }
+
     private var orderedTemplates: [ShortcutTemplate] {
-        ShortcutTemplate.ordered(for: capabilities)
+        ShortcutTemplate.ordered(for: capabilities, includeBankSMS: showsBankSMS)
     }
 
     private var hasConfiguredOneTapTemplates: Bool {
@@ -22,11 +26,18 @@ struct OnboardingView: View {
     }
 
     private var shortcutsSubtitle: String {
-        if capabilities.supportsNotificationTrigger {
-            return "Connect Apple Shortcuts once so Apple Pay, payment notifications, and bank SMS log themselves."
+        switch (capabilities.supportsNotificationTrigger, showsBankSMS) {
+        case (true, true):
+            "Connect Apple Shortcuts once so Apple Pay, payment notifications, and bank SMS log themselves."
+        case (true, false):
+            "Connect Apple Shortcuts once so Apple Pay taps and payment notifications log themselves."
+        case (false, true):
+            "Connect Apple Shortcuts once so Apple Pay taps and bank SMS log themselves. "
+                + "App notifications unlock on iOS 27+."
+        case (false, false):
+            "Connect Apple Shortcuts once so Apple Pay taps log themselves. "
+                + "App notifications unlock on iOS 27+."
         }
-        return "Connect Apple Shortcuts once so Apple Pay taps and bank SMS log themselves. "
-            + "App notifications unlock on iOS 27+."
     }
 
     var body: some View {
@@ -37,8 +48,8 @@ struct OnboardingView: View {
                     symbol: "lock.shield.fill",
                     title: "Your finances stay yours",
                     subtitle:
-                        "Pay as you normally do. StillCent turns your payment alerts into a clean ledger — "
-                        + "right on this iPhone.",
+                        "Pay as you normally do. StillCent turns payment alerts like Apple Pay taps, "
+                        + "app notifications, or bank SMS into a clean ledger — right on this iPhone.",
                     tint: DirectionBColor.green
                 ) {
                     VStack(alignment: .leading, spacing: 14) {
@@ -46,7 +57,9 @@ struct OnboardingView: View {
                             symbol: "bolt.fill",
                             tint: DirectionBColor.vermilion,
                             title: "Automatic from your alerts",
-                            detail: "Captures Apple Pay, payment notifications & bank SMS after quick setup"
+                            detail:
+                                "Captures Apple Pay taps, app notifications, and optional bank SMS "
+                                + "after quick setup"
                         )
                         DirectionBHairlineRule()
                         PrivacyPoint(
@@ -118,6 +131,16 @@ struct OnboardingView: View {
                         }
                         .directionBCard(padding: 16, cornerRadius: DirectionBRadius.card)
 
+                        if !showsBankSMS {
+                            Text("Get bank alerts over SMS too? You can enable Bank SMS anytime in Settings.")
+                                .font(DirectionBFont.caption)
+                                .foregroundStyle(DirectionBColor.inkMuted)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("onboarding-bank-sms-settings-note")
+                        }
+
                         if !hasConfiguredOneTapTemplates {
                             ShortcutsLink()
                                 .shortcutsLinkStyle(.automaticOutline)
@@ -178,6 +201,7 @@ struct OnboardingView: View {
 
     private func completeOnboarding() {
         PrimaryCurrencySettings.confirm(primaryCurrency)
+        AlertSourceSettings.applyDefaultIfUnset(for: primaryCurrency)
         onComplete()
     }
 
@@ -203,7 +227,7 @@ struct OnboardingView: View {
         case .applePay:
             "Apple Pay"
         case .appNotifications:
-            "Bank & UPI Notifications"
+            ShortcutTemplate.appNotificationsDisplayTitle(for: primaryCurrency)
         case .bankSMS:
             "Bank SMS"
         }
@@ -214,7 +238,9 @@ struct OnboardingView: View {
         case .applePay:
             "Instant capture on every tap"
         case .appNotifications:
-            "Banking, UPI & wallet apps you choose"
+            PrimaryCurrencySettings.isIndianCurrency(primaryCurrency)
+                ? "Banking, UPI & wallet apps you choose"
+                : "Banking, card & wallet apps you choose"
         case .bankSMS:
             "Optional backup for card & bank alerts"
         }

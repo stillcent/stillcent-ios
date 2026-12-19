@@ -1278,6 +1278,8 @@ final class AlertIngestionServiceTests: XCTestCase {
             .rejected,
             .duplicate,
             .ignoredEmpty,
+            .ignoredSelf,
+            .ignoredDisabledChannel,
         ]
         for disposition in dispositions {
             let dialog = IngestionReceipt(alertID: UUID(), disposition: disposition).safeDialog

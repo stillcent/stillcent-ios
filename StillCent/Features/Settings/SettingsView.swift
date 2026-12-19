@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(AppPreferenceKey.completedOnboarding) private var completedOnboarding = true
     @AppAppearanceState private var appearance
     @AlertProcessingState private var processingState
+    @AlertSourceState private var alertSources
     @PrimaryCurrencyState private var primaryCurrencyState
     @State private var selectedPrimaryCurrency = PrimaryCurrencySettings.currentCode
     @Query private var alerts: [InboxAlert]
@@ -38,16 +39,26 @@ struct SettingsView: View {
     }
 
     private var automationSetupSubtitle: String {
+        let includeSMS = alertSources.bankSMSEnabled
         if shortcutCapabilities.supportsShareableAutomations {
-            let hasOneTap = ShortcutTemplate.ordered(for: shortcutCapabilities).contains {
+            let hasOneTap = ShortcutTemplate.ordered(
+                for: shortcutCapabilities,
+                includeBankSMS: includeSMS
+            ).contains {
                 $0.canUseOneTapInstall(on: shortcutCapabilities)
             }
             if hasOneTap {
-                return "1-tap setup for Apple Pay, App Notifications & Bank SMS"
+                return includeSMS
+                    ? "1-tap setup for Apple Pay, App Notifications & Bank SMS"
+                    : "1-tap setup for Apple Pay & App Notifications"
             }
-            return "Apple Pay, App Notifications & Bank SMS"
+            return includeSMS
+                ? "Apple Pay, App Notifications & Bank SMS"
+                : "Apple Pay & App Notifications"
         }
-        return "Apple Pay & Bank SMS (App Notifications require iOS 27+)"
+        return includeSMS
+            ? "Apple Pay & Bank SMS (App Notifications require iOS 27+)"
+            : "Apple Pay (App Notifications require iOS 27+)"
     }
 
     var body: some View {
@@ -232,7 +243,9 @@ struct SettingsView: View {
                             .foregroundStyle(DirectionBColor.inkPrimary)
                         Text(
                             accounts.isEmpty
-                                ? "Auto-created from Apple Pay, notifications & SMS"
+                                ? (alertSources.bankSMSEnabled
+                                    ? "Auto-created from Apple Pay, app notifications & bank SMS"
+                                    : "Auto-created from Apple Pay & app notifications")
                                 : "Rename or merge \(accounts.count) local account\(accounts.count == 1 ? "" : "s")"
                         )
                         .font(DirectionBFont.caption)
@@ -296,6 +309,11 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("settings-automation-setup-link")
+
+                DirectionBHairlineRule()
+
+                bankSMSToggleRow
+                    .padding(14)
 
                 DirectionBHairlineRule()
 
@@ -379,6 +397,31 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private var bankSMSToggleRow: some View {
+        Toggle(
+            isOn: Binding(
+                get: { alertSources.bankSMSEnabled },
+                set: { $alertSources.setBankSMSEnabled($0) }
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Bank SMS Alerts")
+                    .font(DirectionBFont.bodyMedium)
+                    .foregroundStyle(DirectionBColor.inkPrimary)
+                Text(
+                    alertSources.bankSMSEnabled
+                        ? "Show Bank SMS shortcut setup and accept incoming SMS alerts"
+                        : "Off — Bank SMS setup is hidden and SMS alerts are ignored"
+                )
+                .font(DirectionBFont.caption)
+                .foregroundStyle(DirectionBColor.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(DirectionBColor.vermilion)
+        .accessibilityIdentifier("settings-bank-sms-toggle")
     }
 
     private var privacyAndDataSection: some View {
@@ -527,6 +570,7 @@ struct SettingsView: View {
     private func confirmSelectedPrimaryCurrency() {
         let waitingAlerts = waitingAlertCount
         PrimaryCurrencySettings.confirm(selectedPrimaryCurrency)
+        AlertSourceSettings.applyDefaultIfUnset(for: selectedPrimaryCurrency)
         Task {
             let pendingCount = AlertIngestionService.pendingAlertCount(in: modelContext)
             await DailySyncNotificationManager.refreshDailySchedule(pendingCount: pendingCount)
@@ -701,6 +745,7 @@ struct SettingsView: View {
         do {
             AlertSyncCoordinator.shared.reset()
             AlertProcessingSettings.reset()
+            AlertSourceSettings.reset()
             DailySyncNotificationManager.clearAllSyncNotifications()
             liveEngine?.resetToIdle()
             try LocalDataService(context: modelContext).eraseAll()

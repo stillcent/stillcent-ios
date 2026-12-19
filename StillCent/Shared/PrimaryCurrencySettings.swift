@@ -14,6 +14,18 @@ enum PrimaryCurrencySettings {
     nonisolated static let confirmationKey = "primaryCurrencyConfirmed"
     nonisolated static let defaultCode = "INR"
     nonisolated static let supportedCodes = CurrencyProfileRegistry.scales.keys.sorted()
+    nonisolated static let smsHeavyCurrencies: Set<String> = [
+        "INR", "AED", "SAR", "ZAR", "PHP", "IDR", "MYR", "THB", "VND", "TRY", "KRW",
+    ]
+
+    nonisolated static func isSMSHeavyCurrency(_ code: String) -> Bool {
+        guard let normalized = normalizedSupportedCode(code) else { return false }
+        return smsHeavyCurrencies.contains(normalized)
+    }
+
+    nonisolated static func isIndianCurrency(_ code: String) -> Bool {
+        normalizedSupportedCode(code) == "INR"
+    }
 
     nonisolated static func normalizedSupportedCode(_ rawCode: String?) -> String? {
         guard

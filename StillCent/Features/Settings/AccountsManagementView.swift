@@ -3,6 +3,7 @@ import SwiftUI
 
 struct AccountsManagementView: View {
     @Environment(\.modelContext) private var modelContext
+    @AlertSourceState private var alertSources
     @Query(sort: \Account.name) private var accounts: [Account]
     @Query private var transactions: [Transaction]
 
@@ -38,8 +39,11 @@ struct AccountsManagementView: View {
 
                 if accounts.isEmpty {
                     Text(
-                        "No saved accounts yet. Accounts are created automatically from Apple Pay, "
-                            + "notifications, or SMS."
+                        alertSources.bankSMSEnabled
+                            ? "No saved accounts yet. Accounts are created automatically from payment alerts "
+                                + "like Apple Pay taps, app notifications, or bank SMS."
+                            : "No saved accounts yet. Accounts are created automatically from payment alerts "
+                                + "like Apple Pay taps or app notifications."
                     )
                     .font(DirectionBFont.body)
                     .foregroundStyle(DirectionBColor.inkMuted)
