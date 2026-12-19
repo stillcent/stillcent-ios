@@ -30,6 +30,7 @@ struct ShortcutConnectionStatusBanner: View {
     let capabilities: ShortcutPlatformCapabilities
     let isCompact: Bool
 
+    @AlertSourceState private var alertSources
     @Query private var shortcutAlerts: [InboxAlert]
 
     init(
@@ -49,7 +50,10 @@ struct ShortcutConnectionStatusBanner: View {
     }
 
     private var visibleKinds: [ShortcutTemplateKind] {
-        ShortcutTemplate.orderedKinds(for: capabilities).filter { kind in
+        ShortcutTemplate.orderedKinds(
+            for: capabilities,
+            includeBankSMS: alertSources.bankSMSEnabled
+        ).filter { kind in
             ShortcutTemplate(kind: kind).isSupported(on: capabilities)
         }
     }
@@ -62,10 +66,13 @@ struct ShortcutConnectionStatusBanner: View {
         return count
     }
 
+    private var isAnyVisibleChannelConnected: Bool {
+        activeVisibleChannelCount > 0
+    }
+
     private var statusHeadline: String {
-        if snapshot.isAnyChannelConnected {
-            let active = max(activeVisibleChannelCount, snapshot.connectedChannelCount)
-            return "Connected · \(active) of \(visibleKinds.count) active"
+        if isAnyVisibleChannelConnected {
+            return "Connected · \(activeVisibleChannelCount) of \(visibleKinds.count) active"
         }
         return "Waiting for first alert…"
     }
@@ -81,7 +88,7 @@ struct ShortcutConnectionStatusBanner: View {
                         .foregroundStyle(DirectionBColor.inkPrimary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if !isCompact && !snapshot.isAnyChannelConnected {
+                    if !isCompact && !isAnyVisibleChannelConnected {
                         Text("Updates automatically as soon as Apple Shortcuts sends your first alert.")
                             .font(DirectionBFont.caption)
                             .foregroundStyle(DirectionBColor.inkMuted)
@@ -90,15 +97,15 @@ struct ShortcutConnectionStatusBanner: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text(snapshot.isAnyChannelConnected ? "LIVE" : "READY")
+                Text(isAnyVisibleChannelConnected ? "LIVE" : "READY")
                     .font(DirectionBFont.monoBadge)
                     .foregroundStyle(
-                        snapshot.isAnyChannelConnected ? DirectionBColor.green : DirectionBColor.amber
+                        isAnyVisibleChannelConnected ? DirectionBColor.green : DirectionBColor.amber
                     )
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(
-                        snapshot.isAnyChannelConnected ? DirectionBColor.greenSoft : DirectionBColor.amberSoft,
+                        isAnyVisibleChannelConnected ? DirectionBColor.greenSoft : DirectionBColor.amberSoft,
                         in: RoundedRectangle(cornerRadius: DirectionBRadius.chip, style: .continuous)
                     )
                     .directionBSingleLineReadout()
@@ -118,10 +125,10 @@ struct ShortcutConnectionStatusBanner: View {
     private var statusDot: some View {
         ZStack {
             Circle()
-                .fill(snapshot.isAnyChannelConnected ? DirectionBColor.greenSoft : DirectionBColor.amberSoft)
+                .fill(isAnyVisibleChannelConnected ? DirectionBColor.greenSoft : DirectionBColor.amberSoft)
                 .frame(width: 16, height: 16)
             Circle()
-                .fill(snapshot.isAnyChannelConnected ? DirectionBColor.green : DirectionBColor.amber)
+                .fill(isAnyVisibleChannelConnected ? DirectionBColor.green : DirectionBColor.amber)
                 .frame(width: 8, height: 8)
         }
         .accessibilityHidden(true)
@@ -187,6 +194,8 @@ struct ShortcutTemplateCard: View {
     let stepIndex: Int?
 
     @Environment(\.openURL) private var openURL
+    @PrimaryCurrencyState private var primaryCurrency
+    @AlertSourceState private var alertSources
     @State private var manualStepsExpanded = false
 
     init(
@@ -217,7 +226,7 @@ struct ShortcutTemplateCard: View {
         case .applePay:
             "Logs automatically whenever you tap Apple Pay on iPhone or Apple Watch."
         case .appNotifications:
-            "Captures banking, UPI, and wallet notifications from the apps you choose."
+            ShortcutTemplate.appNotificationsSubtitle(for: primaryCurrency.currentCode)
         case .bankSMS:
             "Optional backup for bank text messages — duplicates merge automatically."
         }
@@ -263,7 +272,7 @@ struct ShortcutTemplateCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text(template.title)
+                    Text(template.displayTitle(for: primaryCurrency.currentCode))
                         .font(DirectionBFont.cardTitle)
                         .foregroundStyle(DirectionBColor.inkPrimary)
 
@@ -304,10 +313,17 @@ struct ShortcutTemplateCard: View {
     }
 
     private var unsupportedIOS26Content: some View {
-        Text(
+        let notificationExamples =
+            PrimaryCurrencySettings.isIndianCurrency(primaryCurrency.currentCode)
+            ? "banking, UPI, and wallet notifications"
+            : "banking, card, and wallet notifications"
+        let ios26Channels =
+            alertSources.bankSMSEnabled
+            ? "Apple Pay and Bank SMS work right now on iOS 26."
+            : "Apple Pay works right now on iOS 26."
+        return Text(
             "Notification automations require iOS 27 or later. "
-                + "Update to capture banking, UPI, and wallet notifications automatically — "
-                + "Apple Pay and Bank SMS work right now on iOS 26."
+                + "Update to capture \(notificationExamples) automatically — \(ios26Channels)"
         )
         .font(DirectionBFont.caption)
         .foregroundStyle(DirectionBColor.inkMuted)
@@ -337,7 +353,10 @@ struct ShortcutTemplateCard: View {
                     .font(DirectionBFont.monoEyebrow)
                     .foregroundStyle(DirectionBColor.inkMuted)
 
-                ForEach(Array(template.postImportChecklist.enumerated()), id: \.offset) { index, step in
+                ForEach(
+                    Array(template.postImportChecklist(for: primaryCurrency.currentCode).enumerated()),
+                    id: \.offset
+                ) { index, step in
                     AutomationStep(number: index + 1, text: step)
                 }
             }
@@ -354,7 +373,12 @@ struct ShortcutTemplateCard: View {
             DisclosureGroup("Manual setup steps", isExpanded: $manualStepsExpanded) {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(
-                        Array(template.manualSteps(for: capabilities).enumerated()),
+                        Array(
+                            template.manualSteps(
+                                for: capabilities,
+                                currencyCode: primaryCurrency.currentCode
+                            ).enumerated()
+                        ),
                         id: \.offset
                     ) { index, step in
                         AutomationStep(number: index + 1, text: step)
@@ -399,7 +423,12 @@ struct ShortcutTemplateCard: View {
             }
 
             ForEach(
-                Array(template.manualSteps(for: capabilities).enumerated()),
+                Array(
+                    template.manualSteps(
+                        for: capabilities,
+                        currencyCode: primaryCurrency.currentCode
+                    ).enumerated()
+                ),
                 id: \.offset
             ) { index, step in
                 AutomationStep(number: index + 1, text: step)

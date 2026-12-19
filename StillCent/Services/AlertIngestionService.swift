@@ -12,6 +12,7 @@ enum IngestionDisposition: String, Sendable {
     case duplicate
     case ignoredEmpty = "ignored_empty"
     case ignoredSelf = "ignored_self"
+    case ignoredDisabledChannel = "ignored_disabled_channel"
 }
 
 struct IngestionReceipt: Equatable, Sendable {
@@ -38,6 +39,8 @@ struct IngestionReceipt: Equatable, Sendable {
             "Ignored empty alert message."
         case .ignoredSelf:
             "Ignored notification from StillCent."
+        case .ignoredDisabledChannel:
+            "Bank SMS capture is turned off in StillCent Settings."
         }
     }
 }
@@ -579,7 +582,8 @@ final class AlertIngestionService {
                     case .duplicate:
                         processed += 1
                         duplicates += 1
-                    case .queued, .alreadyProcessing, .processingIncomplete, .ignoredEmpty, .ignoredSelf:
+                    case .queued, .alreadyProcessing, .processingIncomplete, .ignoredEmpty, .ignoredSelf,
+                        .ignoredDisabledChannel:
                         break
                     }
                 }

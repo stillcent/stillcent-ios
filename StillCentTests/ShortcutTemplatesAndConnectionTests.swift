@@ -382,6 +382,7 @@ final class ShortcutTemplatesAndConnectionTests: XCTestCase {
     func testIntentWithoutSubtitleRemainsBackwardCompatible() async throws {
         let (defaults, cleanup) = makeManualModeDefaults()
         defer { cleanup() }
+        AlertSourceSettings.setBankSMSEnabled(true, in: defaults)
         let database = try TestFixtures.makeInMemoryDatabase()
 
         let receipt = try await ImportTransactionAlertIntent.execute(
@@ -516,6 +517,137 @@ final class ShortcutTemplatesAndConnectionTests: XCTestCase {
         XCTAssertEqual(first.disposition, .queued)
         XCTAssertEqual(replay.alertID, first.alertID)
         XCTAssertEqual(try context.fetch(FetchDescriptor<InboxAlert>()).count, 1)
+    }
+
+    // MARK: - Currency-aware Bank SMS filtering & copy
+
+    func testOrderedTemplatesFilterOutBankSMSWhenDisabled() {
+        XCTAssertEqual(
+            ShortcutTemplate.orderedKinds(for: ios26, includeBankSMS: false),
+            [.applePay, .appNotifications]
+        )
+        XCTAssertEqual(
+            ShortcutTemplate.ordered(for: ios26, includeBankSMS: false).map(\.kind),
+            [.applePay, .appNotifications]
+        )
+        XCTAssertEqual(
+            ShortcutTemplate.orderedKinds(for: ios27, includeBankSMS: false),
+            [.applePay, .appNotifications]
+        )
+        XCTAssertEqual(
+            ShortcutTemplate.ordered(for: ios27, includeBankSMS: false).map(\.kind),
+            [.applePay, .appNotifications]
+        )
+        XCTAssertEqual(
+            ShortcutTemplate.orderedKinds(for: ios27, includeBankSMS: true),
+            [.applePay, .appNotifications, .bankSMS]
+        )
+    }
+
+    func testAppNotificationsCopyIsCurrencyAware() {
+        let template = ShortcutTemplate(kind: .appNotifications)
+
+        XCTAssertEqual(ShortcutTemplate.appNotificationsDisplayTitle(for: "INR"), "Bank & UPI Notifications")
+        XCTAssertEqual(ShortcutTemplate.appNotificationsDisplayTitle(for: "USD"), "Banking & Wallet Notifications")
+        XCTAssertEqual(ShortcutTemplate.appNotificationsDisplayTitle(for: "AED"), "Banking & Wallet Notifications")
+
+        XCTAssertEqual(template.displayTitle(for: "INR"), "Bank & UPI Notifications")
+        XCTAssertEqual(template.displayTitle(for: "EUR"), "Banking & Wallet Notifications")
+
+        XCTAssertEqual(
+            ShortcutTemplate.appNotificationsSubtitle(for: "INR"),
+            "Captures banking, UPI, and wallet notifications from the apps you choose."
+        )
+        XCTAssertEqual(
+            ShortcutTemplate.appNotificationsSubtitle(for: "USD"),
+            "Captures banking, card, and wallet notifications from the apps you choose."
+        )
+        XCTAssertEqual(
+            template.displaySubtitle(for: "GBP"),
+            "Captures banking, card, and wallet notifications from the apps you choose."
+        )
+
+        let inrSteps = template.manualSteps(for: ios27, currencyCode: "INR").joined(separator: "\n")
+        let usdSteps = template.manualSteps(for: ios27, currencyCode: "USD").joined(separator: "\n")
+        XCTAssertTrue(inrSteps.contains("UPI"))
+        XCTAssertFalse(usdSteps.contains("UPI"))
+        XCTAssertTrue(usdSteps.contains("banking, card, or wallet apps"))
+
+        let inrChecklist = template.postImportChecklist(for: "INR").joined(separator: "\n")
+        let usdChecklist = template.postImportChecklist(for: "USD").joined(separator: "\n")
+        XCTAssertTrue(inrChecklist.contains("UPI"))
+        XCTAssertFalse(usdChecklist.contains("UPI"))
+        XCTAssertTrue(usdChecklist.contains("banking, card, or wallet apps"))
+    }
+
+    func testIntentDropsSMSWhenBankSMSDisabledButStillAcceptsAppNotifications() async throws {
+        let (defaults, cleanup) = makeManualModeDefaults()
+        defer { cleanup() }
+        // makeManualModeDefaults() confirms USD, where Bank SMS defaults to OFF.
+        XCTAssertFalse(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+
+        var databaseOpenedForSMS = false
+        let smsReceipt = try await ImportTransactionAlertIntent.execute(
+            body: "Your card ending 1234 was charged $24.50 at Coffee Shop.",
+            sender: "CHASE",
+            receivedAt: TestFixtures.receivedAt,
+            sourceApplication: "Messages",
+            defaults: defaults,
+            openDatabase: {
+                databaseOpenedForSMS = true
+                return try TestFixtures.makeInMemoryDatabase()
+            }
+        )
+        XCTAssertEqual(smsReceipt.disposition, .ignoredDisabledChannel)
+        XCTAssertEqual(smsReceipt.safeDialog, "Bank SMS capture is turned off in StillCent Settings.")
+        XCTAssertFalse(databaseOpenedForSMS)
+        XCTAssertNil(DailySyncNotificationManager.instantOutcomePayload(for: .ignoredDisabledChannel))
+
+        // App notifications must still be accepted even when Bank SMS is OFF.
+        let database = try TestFixtures.makeInMemoryDatabase()
+        let notifReceipt = try await ImportTransactionAlertIntent.execute(
+            body: "$5.75 · Visa ••1234",
+            title: "Starbucks",
+            subtitle: "Chase Sapphire",
+            sender: nil,
+            receivedAt: TestFixtures.receivedAt,
+            sourceApplication: "Google Wallet",
+            defaults: defaults,
+            openDatabase: { database }
+        )
+        XCTAssertEqual(notifReceipt.disposition, .queued)
+        XCTAssertEqual(try ModelContext(database.container).fetch(FetchDescriptor<InboxAlert>()).count, 1)
+
+        // Explicitly enabling Bank SMS for USD allows SMS alerts to queue.
+        AlertSourceSettings.setBankSMSEnabled(true, in: defaults)
+        let enabledSMSReceipt = try await ImportTransactionAlertIntent.execute(
+            body: "Your card ending 1234 was charged $24.50 at Coffee Shop.",
+            sender: "CHASE",
+            receivedAt: TestFixtures.receivedAt,
+            sourceApplication: "Messages",
+            defaults: defaults,
+            openDatabase: { database }
+        )
+        XCTAssertEqual(enabledSMSReceipt.disposition, .queued)
+        XCTAssertEqual(try ModelContext(database.container).fetch(FetchDescriptor<InboxAlert>()).count, 2)
+
+        // Explicitly disabling Bank SMS for an SMS-heavy currency (INR) also drops SMS alerts.
+        PrimaryCurrencySettings.confirm("INR", in: defaults)
+        AlertSourceSettings.setBankSMSEnabled(false, in: defaults)
+        var databaseOpenedAfterExplicitOff = false
+        let inrDisabledReceipt = try await ImportTransactionAlertIntent.execute(
+            body: TestFixtures.validBody,
+            sender: "AX-HDFCBK",
+            receivedAt: TestFixtures.receivedAt,
+            sourceApplication: "Messages",
+            defaults: defaults,
+            openDatabase: {
+                databaseOpenedAfterExplicitOff = true
+                return database
+            }
+        )
+        XCTAssertEqual(inrDisabledReceipt.disposition, .ignoredDisabledChannel)
+        XCTAssertFalse(databaseOpenedAfterExplicitOff)
     }
 
     // MARK: - Helpers

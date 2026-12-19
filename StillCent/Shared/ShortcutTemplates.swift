@@ -226,23 +226,60 @@ nonisolated struct ShortcutTemplate: Identifiable, Equatable, Sendable {
         capabilities.supportsShareableAutomations && !installOptions.isEmpty
     }
 
+    static func appNotificationsDisplayTitle(for currencyCode: String) -> String {
+        PrimaryCurrencySettings.isIndianCurrency(currencyCode)
+            ? "Bank & UPI Notifications"
+            : "Banking & Wallet Notifications"
+    }
+
+    static func appNotificationsSubtitle(for currencyCode: String) -> String {
+        PrimaryCurrencySettings.isIndianCurrency(currencyCode)
+            ? "Captures banking, UPI, and wallet notifications from the apps you choose."
+            : "Captures banking, card, and wallet notifications from the apps you choose."
+    }
+
+    func displayTitle(for currencyCode: String) -> String {
+        switch kind {
+        case .applePay, .bankSMS:
+            title
+        case .appNotifications:
+            Self.appNotificationsDisplayTitle(for: currencyCode)
+        }
+    }
+
+    func displaySubtitle(for currencyCode: String) -> String {
+        switch kind {
+        case .applePay, .bankSMS:
+            subtitle
+        case .appNotifications:
+            Self.appNotificationsSubtitle(for: currencyCode)
+        }
+    }
+
     var postImportChecklist: [String] {
+        postImportChecklist(for: PrimaryCurrencySettings.currentCode)
+    }
+
+    func postImportChecklist(for currencyCode: String) -> [String] {
         [
             "Open the imported shortcut and toggle Automation ON on the trigger card.",
-            "Choose your \(selectionNoun), keep Notify OFF, and keep Show When Run OFF on the StillCent action.",
+            "Choose your \(selectionNoun(for: currencyCode)), keep Notify OFF, and keep Show When Run OFF on the StillCent action.",
             "Allow running when locked if offered, and tap Always Allow if prompted on the first run.",
         ]
     }
 
-    func manualSteps(for capabilities: ShortcutPlatformCapabilities) -> [String] {
+    func manualSteps(
+        for capabilities: ShortcutPlatformCapabilities,
+        currencyCode: String = PrimaryCurrencySettings.currentCode
+    ) -> [String] {
         if capabilities.supportsShareableAutomations {
-            ios27ManualSteps
+            ios27ManualSteps(for: currencyCode)
         } else {
-            ios26ManualSteps
+            ios26ManualSteps(for: currencyCode)
         }
     }
 
-    private var ios27ManualSteps: [String] {
+    private func ios27ManualSteps(for currencyCode: String) -> [String] {
         switch kind {
         case .applePay:
             [
@@ -254,7 +291,7 @@ nonisolated struct ShortcutTemplate: Identifiable, Equatable, Sendable {
         case .appNotifications:
             [
                 "Create a New Shortcut, open the Automation category, and add Notification (Apps -> Notification).",
-                "Select your banking, UPI, or wallet apps, keep Automation ON, and toggle Notify OFF.",
+                "Select your \(selectionNoun(for: currencyCode)), keep Automation ON, and toggle Notify OFF.",
                 "Add StillCent -> Import Transaction Alert and tap (⌄) to expand all fields.",
                 "Map Notification Body, Title, Subtitle, and App Name, and toggle Show When Run OFF.",
             ]
@@ -268,7 +305,7 @@ nonisolated struct ShortcutTemplate: Identifiable, Equatable, Sendable {
         }
     }
 
-    private var ios26ManualSteps: [String] {
+    private func ios26ManualSteps(for currencyCode: String) -> [String] {
         switch kind {
         case .applePay:
             [
@@ -278,7 +315,7 @@ nonisolated struct ShortcutTemplate: Identifiable, Equatable, Sendable {
                 "Map Amount, Merchant, and Card or Pass from Shortcut Input, and toggle Show When Run OFF.",
             ]
         case .appNotifications:
-            ios27ManualSteps
+            ios27ManualSteps(for: currencyCode)
         case .bankSMS:
             [
                 "In Shortcuts, open the Automation tab, tap New Automation, and choose Message.",
@@ -289,27 +326,37 @@ nonisolated struct ShortcutTemplate: Identifiable, Equatable, Sendable {
         }
     }
 
-    private var selectionNoun: String {
+    private func selectionNoun(for currencyCode: String) -> String {
         switch kind {
         case .applePay:
             "cards or passes"
         case .appNotifications:
-            "banking, UPI, or wallet apps"
+            PrimaryCurrencySettings.isIndianCurrency(currencyCode)
+                ? "banking, UPI, or wallet apps"
+                : "banking, card, or wallet apps"
         case .bankSMS:
             "SMS keyword"
         }
     }
 
-    static func ordered(for capabilities: ShortcutPlatformCapabilities) -> [ShortcutTemplate] {
-        orderedKinds(for: capabilities).map { ShortcutTemplate(kind: $0) }
+    static func ordered(
+        for capabilities: ShortcutPlatformCapabilities,
+        includeBankSMS: Bool = true
+    ) -> [ShortcutTemplate] {
+        orderedKinds(for: capabilities, includeBankSMS: includeBankSMS).map { ShortcutTemplate(kind: $0) }
     }
 
-    static func orderedKinds(for capabilities: ShortcutPlatformCapabilities) -> [ShortcutTemplateKind] {
-        if capabilities.supportsNotificationTrigger {
-            [.applePay, .appNotifications, .bankSMS]
-        } else {
-            [.applePay, .bankSMS, .appNotifications]
-        }
+    static func orderedKinds(
+        for capabilities: ShortcutPlatformCapabilities,
+        includeBankSMS: Bool = true
+    ) -> [ShortcutTemplateKind] {
+        let all: [ShortcutTemplateKind] =
+            if capabilities.supportsNotificationTrigger {
+                [.applePay, .appNotifications, .bankSMS]
+            } else {
+                [.applePay, .bankSMS, .appNotifications]
+            }
+        return includeBankSMS ? all : all.filter { $0 != .bankSMS }
     }
 }
 

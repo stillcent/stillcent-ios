@@ -111,4 +111,78 @@ final class DirectionBSettingsAndPhase5Tests: XCTestCase {
         XCTAssertFalse(instantNotDetermined.contains("daily Sync Now"))
         XCTAssertTrue(dailyNotDetermined.contains("daily Sync Now"))
     }
+
+    func testPrimaryCurrencySMSHeavyAndIndianClassification() {
+        let expectedSMSHeavy: Set<String> = [
+            "INR", "AED", "SAR", "ZAR", "PHP", "IDR", "MYR", "THB", "VND", "TRY", "KRW",
+        ]
+        let expectedGlobal: Set<String> = [
+            "USD", "EUR", "GBP", "CAD", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "PLN",
+            "CZK", "HUF", "RON", "JPY", "HKD", "SGD", "TWD", "ILS", "BRL", "MXN", "CNY",
+        ]
+
+        XCTAssertEqual(PrimaryCurrencySettings.smsHeavyCurrencies, expectedSMSHeavy)
+        XCTAssertEqual(
+            Set(PrimaryCurrencySettings.supportedCodes),
+            expectedSMSHeavy.union(expectedGlobal)
+        )
+
+        for code in expectedSMSHeavy {
+            XCTAssertTrue(PrimaryCurrencySettings.isSMSHeavyCurrency(code), code)
+            XCTAssertTrue(PrimaryCurrencySettings.isSMSHeavyCurrency(" \(code.lowercased()) "), code)
+        }
+        for code in expectedGlobal {
+            XCTAssertFalse(PrimaryCurrencySettings.isSMSHeavyCurrency(code), code)
+        }
+        XCTAssertFalse(PrimaryCurrencySettings.isSMSHeavyCurrency("XXX"))
+        XCTAssertFalse(PrimaryCurrencySettings.isSMSHeavyCurrency(""))
+
+        XCTAssertTrue(PrimaryCurrencySettings.isIndianCurrency("INR"))
+        XCTAssertTrue(PrimaryCurrencySettings.isIndianCurrency(" inr "))
+        XCTAssertFalse(PrimaryCurrencySettings.isIndianCurrency("USD"))
+        XCTAssertFalse(PrimaryCurrencySettings.isIndianCurrency("AED"))
+    }
+
+    func testAlertSourceSettingsCurrencyDefaultsExplicitOverridesAndReset() throws {
+        let suiteName = "DirectionBPhase5AlertSources-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        // Unset default follows primary currency (default INR -> true).
+        XCTAssertTrue(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+        XCTAssertFalse(AlertSourceSettings.isBankSMSExplicitlyConfigured(in: defaults))
+
+        // Confirming a global currency resolves default to false before explicit configuration.
+        PrimaryCurrencySettings.confirm("USD", in: defaults)
+        XCTAssertFalse(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+
+        // applyDefaultIfUnset persists currency default without setting explicit override.
+        AlertSourceSettings.applyDefaultIfUnset(for: "USD", in: defaults)
+        XCTAssertFalse(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+        XCTAssertFalse(AlertSourceSettings.isBankSMSExplicitlyConfigured(in: defaults))
+
+        // Changing currency while unset updates the stored default.
+        AlertSourceSettings.applyDefaultIfUnset(for: "AED", in: defaults)
+        XCTAssertTrue(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+        XCTAssertFalse(AlertSourceSettings.isBankSMSExplicitlyConfigured(in: defaults))
+
+        // Explicit user toggle ON is preserved across currency changes.
+        AlertSourceSettings.setBankSMSEnabled(true, in: defaults)
+        XCTAssertTrue(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+        XCTAssertTrue(AlertSourceSettings.isBankSMSExplicitlyConfigured(in: defaults))
+        AlertSourceSettings.applyDefaultIfUnset(for: "EUR", in: defaults)
+        XCTAssertTrue(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+
+        // Explicit user toggle OFF is preserved across currency changes to SMS-heavy markets.
+        AlertSourceSettings.setBankSMSEnabled(false, in: defaults)
+        XCTAssertFalse(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+        AlertSourceSettings.applyDefaultIfUnset(for: "INR", in: defaults)
+        XCTAssertFalse(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+
+        // Reset clears both keys and falls back to current primary currency.
+        PrimaryCurrencySettings.confirm("INR", in: defaults)
+        AlertSourceSettings.reset(in: defaults)
+        XCTAssertFalse(AlertSourceSettings.isBankSMSExplicitlyConfigured(in: defaults))
+        XCTAssertTrue(AlertSourceSettings.isBankSMSEnabled(in: defaults))
+    }
 }

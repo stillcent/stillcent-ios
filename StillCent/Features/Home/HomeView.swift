@@ -490,6 +490,8 @@ private struct HomeGetStartedCard: View {
     let showsAutomationOption: Bool
     let onAddFirstEntry: () -> Void
 
+    @AlertSourceState private var alertSources
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
@@ -518,7 +520,9 @@ private struct HomeGetStartedCard: View {
                         symbolTint: DirectionBColor.vermilion,
                         symbolBackground: DirectionBColor.vermilionSoft,
                         title: "Connect Automatic Capture",
-                        subtitle: "Apple Pay, notifications & Bank SMS"
+                        subtitle: alertSources.bankSMSEnabled
+                            ? "Apple Pay, app notifications & Bank SMS"
+                            : "Apple Pay & app notifications"
                     )
                 }
                 .buttonStyle(.plain)

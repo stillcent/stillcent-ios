@@ -87,6 +87,7 @@ struct StoreBootstrapView: View {
             ExtractionValidationSettings.reset()
             AppearanceSettings.reset()
             AlertProcessingSettings.reset()
+            AlertSourceSettings.reset()
             AlertSyncCoordinator.shared.reset()
             DailySyncNotificationManager.clearAllSyncNotifications()
             try? LocalDataService(context: database.container.mainContext).eraseAll()

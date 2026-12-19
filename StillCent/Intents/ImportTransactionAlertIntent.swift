@@ -112,6 +112,15 @@ struct ImportTransactionAlertIntent: AppIntent {
         if AlertIngestionService.isEmptyBody(body) {
             return IngestionReceipt(alertID: UUID(), disposition: .ignoredEmpty)
         }
+        let resolvedChannel = AlertSourceIdentity.resolveSourceChannel(
+            sourceApplication: sourceApplication,
+            title: title,
+            subtitle: subtitle,
+            origin: .shortcut
+        )
+        if resolvedChannel == .sms && !AlertSourceSettings.isBankSMSEnabled(in: defaults) {
+            return IngestionReceipt(alertID: UUID(), disposition: .ignoredDisabledChannel)
+        }
         let settings = AlertProcessingSettings.snapshot(in: defaults)
         let completedOnboarding = defaults.bool(forKey: AppPreferenceKey.completedOnboarding)
         let isCurrencyConfirmed = PrimaryCurrencySettings.snapshot(in: defaults).isConfirmed
