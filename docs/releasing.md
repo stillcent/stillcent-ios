@@ -9,7 +9,7 @@ Executable workflow files under `.github/workflows/` are the final authority. Up
 `.github/workflows/ci.yml` runs on pull requests targeting `main`, pushes to `main`, and manual dispatches. Its required job is named **`Format, build, and test`** (matching `.github/rulesets/main.json`) and performs:
 
 - Xcode (`26.6`) and iOS Simulator (`iPhone 17 Pro`, iOS `26.5`) toolchain reporting.
-- Project, privacy-manifest, scheme, JSON config, shell syntax, Release Please dispatch-contract, and bundled `SmsProcessing` SHA-256 manifest verification.
+- Project, privacy-manifest, scheme, JSON config, shell syntax, Release Please dispatch-contract, and bundled `SmsProcessing` (18 assets) SHA-256 manifest verification.
 - Rejection of remote Swift packages, app networking/cloud APIs (`CloudKit`, `Network`, `URLSession`), raw SMS corpora, and signing material.
 - Strict `swift-format` lint (`scripts/format.sh --lint`).
 - Unsigned Release simulator build (`CONFIGURATION=Release scripts/build.sh`).

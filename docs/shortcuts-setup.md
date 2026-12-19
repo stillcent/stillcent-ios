@@ -3,16 +3,24 @@
 StillCent cannot create, read, or modify personal Shortcuts automations. This one-time setup belongs to the iPhone owner. StillCent supports **three independent intake channels** that merge automatically with zero double-counting:
 
 1. **Apple Pay (`Wallet` trigger on iOS 27+ / `Transaction` trigger on iOS 26 → `Import Wallet Transaction`)** — zero-AI instant background logging (**iOS 26 & iOS 27+**)
-2. **App Notifications (`Notification` trigger → `Import Transaction Alert`)** — global banking, wallet, UPI, and mail notifications (**iOS 27+ only**)
+2. **App Notifications (`Notification` trigger → `Import Transaction Alert`)** — banking, card, wallet, and mail notifications (**iOS 27+ only**; labeled **Bank & UPI Notifications** when primary currency is `INR`, and **Banking & Wallet Notifications** for all other currencies)
 3. **Optional Bank SMS (`Message` trigger → `Import Transaction Alert`)** — optional for banks that still send SMS alerts (**iOS 26 & iOS 27+**)
 
 | Capability | iOS 26 | iOS 27+ |
 | --- | --- | --- |
 | **Apple Pay** | Manual setup (`Transaction` trigger, `Run Immediately`) | 1-tap iCloud Shortcut link + inline manual fallback (`Wallet` trigger) |
 | **App Notifications** | Not available on iOS 26 | 1-tap iCloud Shortcut link + inline manual fallback (`Notification` trigger) |
-| **Bank SMS** | Manual setup (`Message` trigger, `Run Immediately`) | 1-tap iCloud Shortcut link + inline manual fallback (`Message` trigger) |
+| **Bank SMS** | Manual setup (`Message` trigger, `Run Immediately`) | 1-tap iCloud Shortcut links (`INR`, `Rs`, `₹`) + inline manual fallback (`Message` trigger) |
 
-> **Why iOS 26 and iOS 27+ differ:** In **iOS 27** (WWDC26 Session 310), Apple introduced the native **Notification** automation trigger, moved automation triggers inline at the top of regular shortcuts under the **`Automation`** action category (replacing the old `Run Immediately` toggle with **`Automation`** ON and **`Notify`** OFF), and added shareable iCloud Shortcut links for automations. On **iOS 26**, Apple Pay and Bank SMS work right away via the **Automation** tab manual steps below, while App Notifications unlock automatically once you update to iOS 27+.
+> **Why iOS 26 and iOS 27+ differ:** In **iOS 27** (WWDC26 Session 310), Apple introduced the native **Notification** automation trigger, moved automation triggers inline at the top of regular shortcuts under the **`Automation`** action category (replacing the old `Run Immediately` toggle with **`Automation`** ON and **`Notify`** OFF), and added shareable iCloud Shortcut links for automations. On **iOS 26**, Apple Pay (and Bank SMS when enabled) work right away via the **Automation** tab manual steps below, while App Notifications unlock automatically once you update to iOS 27+.
+
+## Currency-Aware Bank SMS Defaults & Toggle
+
+Confirming a primary currency during onboarding sets the initial **Bank SMS Alerts** preference automatically (`AlertSourceSettings`):
+
+- **SMS-heavy markets (11 currencies):** `INR`, `AED`, `SAR`, `ZAR`, `PHP`, `IDR`, `MYR`, `THB`, `VND`, `TRY`, `KRW` — Bank SMS defaults **ON** and appears alongside Apple Pay and App Notifications during onboarding.
+- **Global / push-first markets (22 currencies):** `USD`, `EUR`, `GBP`, `CAD`, `AUD`, `NZD`, `CHF`, `SEK`, `NOK`, `DKK`, `PLN`, `CZK`, `HUF`, `RON`, `JPY`, `HKD`, `SGD`, `TWD`, `ILS`, `BRL`, `MXN`, `CNY` — Bank SMS defaults **OFF**, is omitted during onboarding with a plain Settings note (*"Get bank alerts over SMS too? You can enable Bank SMS anytime in Settings."*), and is hidden in **Automation Setup**.
+- **Always controllable in Settings:** Every user in every region can toggle **Bank SMS Alerts** ON or OFF anytime in **Settings → Automations & Sync** or inside **Settings → Automation Setup**. Turning it OFF hides the Bank SMS card and connection pill and drops incoming `.sms` Shortcut alerts immediately (`ignored_disabled_channel`) before touching the store, while App Notifications and Apple Pay continue working normally. Changing your primary currency later never overrides an explicit user toggle.
 
 ## Before starting
 
@@ -24,20 +32,20 @@ StillCent cannot create, read, or modify personal Shortcuts automations. This on
 
 ## Quick Install (iOS 27+ Only)
 
-On **iOS 27+**, you can install pre-wired automation templates in one tap directly from **Onboarding** or **Settings → Automation Setup** once the template iCloud Shortcut links are configured in [ShortcutTemplates.swift](../StillCent/Shared/ShortcutTemplates.swift):
+On **iOS 27+**, you can install pre-wired automation templates in one tap directly from **Onboarding** or **Settings → Automation Setup** using the configured iCloud Shortcut links in [ShortcutTemplates.swift](../StillCent/Shared/ShortcutTemplates.swift):
 
-1. Tap **Add to Shortcuts ↗** on any channel card (**Apple Pay**, **App Notifications**, or **Bank SMS**) to open Apple's native **Add Shortcut** sheet with the inline trigger and StillCent action pre-wired.
+1. Tap **Add ↗** (Onboarding) or **Add to Shortcuts ↗** (Automation Setup) on **Apple Pay** or **App Notifications**, and — when **Bank SMS Alerts** is ON — tap **Add INR ↗**, **Add Rs ↗**, or **Add ₹ ↗** on **Bank SMS** (Apple Shortcuts joins multiple Message criteria with AND, so each currency token uses its own shortcut). Each tap opens Apple's native **Add Shortcut** sheet with the inline trigger and StillCent action pre-wired.
 2. Tap **Add Shortcut**.
 3. **Unlock the imported automation** (Apple always delivers shared automations with the trigger toggled **OFF** for security):
    - Open the imported shortcut in **Shortcuts** and toggle **`Automation` ON**.
-   - Pick your cards/passes (Apple Pay), financial/mail apps (App Notifications), or SMS keyword (Bank SMS), and keep **`Notify` OFF** for silent background execution.
+   - Pick your cards/passes (Apple Pay), banking/card/wallet (or UPI) apps (App Notifications), or SMS keyword (Bank SMS), and keep **`Notify` OFF** for silent background execution.
    - Confirm **`Show When Run` is OFF** inside the StillCent action's **`(⌄)`** disclosure, and allow running when locked / tap **Always Allow** if prompted on first run.
 
 ### Live Connection Verification
 
-Both **Onboarding** and **Settings → Automation Setup** display a live connection status banner (`ShortcutConnectionStatusBanner`). As soon as StillCent receives its first alert from any Shortcuts automation—including a synthetic test alert—the banner flips automatically from **Waiting for first shortcut alert…** to **Connected** and marks the active channel pill.
+**Settings → Automation Setup** displays a live connection status banner (`ShortcutConnectionStatusBanner`). As soon as StillCent receives its first alert from any enabled Shortcuts channel — including a non-financial test alert — the banner flips automatically from **Waiting for first alert…** (`READY`) to **Connected · N of M active** (`LIVE`) and marks the active channel pill. Only enabled and OS-supported channels are shown in the banner (for example, the **Bank SMS** pill is hidden when **Bank SMS Alerts** is OFF).
 
-> **On iOS 26 (or offline):** Use the direct manual setup steps below for **Option 1 (Apple Pay)** and **Option 3 (Bank SMS)**. OS-aware manual setup steps also remain available inside an expandable section on every iOS 27+ template card.
+> **On iOS 26 (or offline):** Use the direct manual setup steps below for **Option 1 (Apple Pay)** and (when enabled) **Option 3 (Bank SMS)**. OS-aware manual setup steps also remain available inside an expandable **Manual setup steps** disclosure on every iOS 27+ template card.
 
 ---
 
@@ -72,7 +80,7 @@ Both **Onboarding** and **Settings → Automation Setup** display a live connect
 
 ## Option 2: App Notifications (`Notification` trigger — iOS 27+ Only)
 
-Use this on **iOS 27+** for Google Pay, PhonePe, Paytm, Monzo, Revolut, Wise, Chase, Amex, bank apps, and email alerts. (On iOS 26, Apple's Shortcuts app does not provide a Notification trigger.)
+Use this on **iOS 27+** for banking, card, wallet, and payment apps (such as Monzo, Revolut, Wise, Chase, Amex, Google Pay, PhonePe, Paytm, and bank/email alerts). (On iOS 26, Apple's Shortcuts app does not provide a Notification trigger.)
 
 1. Open **Shortcuts** and tap **`+`** to create a new shortcut (dismiss/bypass the *"Describe a Shortcut"* prompt if shown).
 2. In the action picker, open **`Automation`** → **`Apps`** → **`Notification`** (*"When I receive a notification from ..."*).
@@ -103,7 +111,7 @@ Empty lines and duplicate `Subtitle` lines (matching `Title` or `Body`) are omit
 
 ## Option 3: Optional Bank SMS (`Message` trigger — iOS 26 & iOS 27+)
 
-If your banks send push notifications (on iOS 27+) or you use Apple Pay exclusively, you can skip this step completely.
+If your banks send push notifications (on iOS 27+) or you use Apple Pay exclusively, you can leave **Bank SMS Alerts** turned OFF in Settings and skip this step completely. If you want SMS capture in a global-currency region, enable **Bank SMS Alerts** in **Settings → Automations & Sync** or **Settings → Automation Setup** first so StillCent accepts incoming `.sms` alerts.
 
 ### On iOS 27+ (inline `Message` trigger)
 
@@ -129,14 +137,14 @@ If your banks send push notifications (on iOS 27+) or you use Apple Pay exclusiv
 
 ## Maintainer Authoring & Link Update Guide
 
-Shortcuts binds third-party AppIntent actions to the app's bundle identifier. Before authoring or updating the 3 iCloud Shortcut links on an **iOS 27+ iPhone**:
+Shortcuts binds third-party AppIntent actions to the app's bundle identifier. Before authoring or updating the iCloud Shortcut links on an **iOS 27+ iPhone**:
 
 1. **Verify the production bundle ID:** Local `Config/Signing.local.xcconfig` overrides `PRODUCT_BUNDLE_IDENTIFIER` (for example with a `.dev` suffix for local Xcode testing). Production iCloud links **must** be exported from a build using **`com.stillcent`** (defined in [Config/App.xcconfig](../Config/App.xcconfig)); otherwise published links will not resolve the App Store or TestFlight build.
 2. **Clean install & re-index parameters:** After changing any AppIntent `parameterSummary`, clean the Xcode build folder (**Product → Clean Build Folder**), reinstall StillCent on your iOS 27+ iPhone, and open the app once so Shortcuts re-indexes every parameter exposed under `(⌄)`.
-3. **Create the 3 template shortcuts in Apple Shortcuts (iOS 27+):** For each template, tap **`+`** to create a new shortcut (dismiss *"Describe a Shortcut"* if shown), add the inline trigger from the **`Automation`** category, keep **`Automation` ON** and **`Notify` OFF**, expand **`(⌄)`** on the StillCent action to map fields and toggle **`Show When Run` OFF**, then tap the **Share** button in the bottom toolbar → **Copy iCloud Link**:
+3. **Create the template shortcuts in Apple Shortcuts (iOS 27+):** For each template, tap **`+`** to create a new shortcut (dismiss *"Describe a Shortcut"* if shown), add the inline trigger from the **`Automation`** category, keep **`Automation` ON** and **`Notify` OFF**, expand **`(⌄)`** on the StillCent action to map fields and toggle **`Show When Run` OFF**, then tap the **Share** button in the bottom toolbar → **Copy iCloud Link**:
    - **Template 1 — `StillCent · Apple Pay`:** **`Automation` → `Apps` → `Wallet`** (*"When I tap a Wallet Card or Pass"*) → **Apps → StillCent → Import Wallet Transaction** → map `Amount` → `Shortcut Input → Amount`, `Counterparty / Merchant` → `Shortcut Input → Merchant`, `Card or Pass` → `Shortcut Input → Card or Pass`, leave `Currency` empty, toggle **`Show When Run` OFF**.
    - **Template 2 — `StillCent · App Notifications`:** **`Automation` → `Apps` → `Notification`** (leave app filter generic/empty so recipients pick their own financial apps) → **Apps → StillCent → Import Transaction Alert** → map `Message Body` → `Shortcut Input → Notification Body`, `Notification Title` → `Shortcut Input → Title`, `Notification Subtitle` → `Shortcut Input → Subtitle`, `Source Application` → `Shortcut Input → App Name`, leave `Sender` and `Received At` empty, toggle **`Show When Run` OFF**.
-   - **Template 3 — `StillCent · Bank SMS`:** **`Automation` → `Communication` → `Message`** (leave Sender empty; set `Message Contains` to a default keyword such as `debited` or an Import Question) → **Apps → StillCent → Import Transaction Alert** → map `Message Body` → `Shortcut Input → Content`, leave `Notification Title`, `Notification Subtitle`, `Sender`, `Received At`, and `Source Application` empty, toggle **`Show When Run` OFF**.
+   - **Template 3 — `StillCent · Bank SMS` (3 variants: `INR`, `Rs`, `₹`):** **`Automation` → `Communication` → `Message`** (leave Sender empty; set `Message Contains` to `INR`, `Rs`, and `₹` respectively) → **Apps → StillCent → Import Transaction Alert** → map `Message Body` → `Shortcut Input → Content`, leave `Notification Title`, `Notification Subtitle`, `Sender`, `Received At`, and `Source Application` empty, toggle **`Show When Run` OFF**.
 4. Paste the `https://www.icloud.com/shortcuts/<id>` URLs into `ShortcutTemplateLinks` in [StillCent/Shared/ShortcutTemplates.swift](../StillCent/Shared/ShortcutTemplates.swift):
    - `applePayURLString`
    - `appNotificationsURLString`

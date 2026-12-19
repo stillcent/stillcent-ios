@@ -1,8 +1,6 @@
 # StillCent — Rams Counterbalance UX & UI Design Specification
 
-> **Canonical Cross-Platform Blueprint** for `stillcent-android` (Jetpack Compose) and `stillcent-ios` (SwiftUI).  
-> **Interactive Behavioral Reference:** `docs/design/direction-b-ux-prototype.html` (open in browser or inspect directly — every screen, interaction, state transition, and visual proportion in the HTML prototype is the approved behavioral target).  
-> **Brand Mark SVG:** `docs/design/brand-b-rams-counterbalance.svg`
+> **Canonical Cross-Platform Blueprint** for `stillcent-android` (Jetpack Compose) and `stillcent-ios` (SwiftUI).
 
 ---
 
@@ -205,19 +203,20 @@ Plain `Settings` title (no buzzword subtitles). On iOS, Settings is organized in
    - `Appearance` 3-way segmented control: `Auto` (Follow System) · `Light` · `Dark`.
 2. **Accounts (iOS):**
    - `Manage Accounts` link.
-3. **Automations & Sync (iOS) / SMS & Permissions (Android):**
-   - *Android:* `Automatic SMS processing` switch + 3 real permission health rows (`Read messages`, `Receive new alerts`, `Background progress notifications`) showing `Allowed` (green) vs `Needs attention` (vermilion) with inline recovery buttons (`Restore SMS access` / `Allow notifications` / `App settings`) only when needed.
-   - *iOS:* `Automation Setup` navigation link (with live `CONNECTED` / `SETUP` badge and OS-aware subtitle), `Sync timing` (`Instant | Daily | Manual`), `Daily reminder` time picker (when `Daily`), and count-only `Notifications` status row.
-     - **Automation Setup (`AutomationSetupView`) — OS-Aware Flow:**
-       - **Live Connection Banner (`ShortcutConnectionStatusBanner`):** Shown inside **Settings → Automation Setup** (removed from Onboarding to avoid an alarming amber `PENDING` banner on Day 1), reactively reading `InboxAlert` (`origin == .shortcut`) to flip from `Waiting for first alert…` (`READY`) to `Connected · N of M active` (`LIVE`) with per-channel pills (`Apple Pay`, `Notifications` on iOS 27+, `Bank SMS`).
-       - **iOS 27+:** Shows 1-tap **Add to Shortcuts ↗** cards (when iCloud Shortcut template links are configured) with a 3-step `AFTER ADDING` unlock checklist (toggle **`Automation` ON**, select cards/apps/keyword and keep **`Notify` OFF**, keep **`Show When Run` OFF** on the StillCent action) plus a collapsible manual setup disclosure.
-       - **iOS 26:** Orders available channels first (**Apple Pay**, **Bank SMS**) with direct **Automation** tab manual steps (`Transaction` / `Message`, `Run Immediately`, `Show When Run` OFF), and renders an honest `REQUIRES iOS 27+` (`amber` on `amberSoft`) badge on **App Notifications**.
-       - Single clean **Apple Shortcuts** (`Open ↗`) launcher inside `Automation Setup` (no stacked duplicate `ShortcutsLink` on top-level Settings, and no contributor `"SYNTHETIC TEST ALERT"` card).
+3. **Automations & Sync (iOS) / Alert Capture & Permissions (Android):**
+   - *Android:* Always-visible **Bank SMS Alerts** switch (with SMS permission health rows shown only when enabled), **App Notifications** listener status, `Alert processing` switch, and notification permission health rows showing `Allowed` (green) vs `Needs attention` (vermilion) with inline recovery buttons only when needed.
+   - *iOS:* `Automation Setup` navigation link (with live `CONNECTED` / `SETUP` badge and dynamic OS/Bank-SMS-aware subtitle), always-visible **`Bank SMS Alerts`** toggle (`Show Bank SMS shortcut setup and accept incoming SMS alerts` when ON; `Off — Bank SMS setup is hidden and SMS alerts are ignored` when OFF), `Sync timing` (`Instant | Daily | Manual`), `Daily reminder` time picker (when `Daily`), and count-only `Notifications` status row.
+     - **Currency-Driven Bank SMS Defaults (Both Platforms):** Confirming a primary currency during onboarding sets the initial Bank SMS state automatically — **ON** for the 11 SMS-heavy currencies (`INR`, `AED`, `SAR`, `ZAR`, `PHP`, `IDR`, `MYR`, `THB`, `VND`, `TRY`, `KRW`) and **OFF** for the 22 global push-first currencies (`USD`, `EUR`, `GBP`, `CAD`, `AUD`, `NZD`, `CHF`, `SEK`, `NOK`, `DKK`, `PLN`, `CZK`, `HUF`, `RON`, `JPY`, `HKD`, `SGD`, `TWD`, `ILS`, `BRL`, `MXN`, `CNY`). Changing primary currency later never overrides an explicit user toggle.
+     - **Automation Setup (`AutomationSetupView`) — OS-Aware & Channel-Aware Flow:**
+       - **Live Connection Banner (`ShortcutConnectionStatusBanner`):** Shown inside **Settings → Automation Setup** (removed from Onboarding to avoid an alarming amber `PENDING` banner on Day 1), reactively reading `InboxAlert` (`origin == .shortcut`) to flip from `Waiting for first alert…` (`READY`) to `Connected · N of M active` (`LIVE`) with per-channel pills for enabled & OS-supported channels (`Apple Pay`, `Notifications` on iOS 27+, and `Bank SMS` only when `Bank SMS Alerts` is ON).
+       - **iOS 27+:** Shows 1-tap **Add to Shortcuts ↗** cards (and `Add INR` / `Add Rs` / `Add ₹` buttons for Bank SMS when enabled) with a 3-step `AFTER ADDING` unlock checklist (toggle **`Automation` ON**, select cards/apps/keyword and keep **`Notify` OFF**, keep **`Show When Run` OFF** on the StillCent action) plus a collapsible manual setup disclosure. App Notifications title/copy is currency-aware (**Bank & UPI Notifications** for `INR`; **Banking & Wallet Notifications** globally).
+       - **iOS 26:** Orders available channels first (**Apple Pay**, and **Bank SMS** when enabled) with direct **Automation** tab manual steps (`Transaction` / `Message`, `Run Immediately`, `Show When Run` OFF), and renders an honest `REQUIRES iOS 27+` (`amber` on `amberSoft`) badge on **App Notifications**.
+       - Includes an always-visible **Alert Channels → Bank SMS Alerts** toggle and a single clean **Apple Shortcuts** (`Open ↗`) launcher inside `Automation Setup` (no stacked duplicate `ShortcutsLink` on top-level Settings, and no contributor `"SYNTHETIC TEST ALERT"` card).
    - **Onboarding (4 Pages on iOS):**
-     1. `Your finances stay yours` — explains automatic on-device alert capture with 3 consumer points (`Automatic from your alerts`, `No bank login or account linking`, `Completely on-device`).
+     1. `Your finances stay yours` — explains explicit payment-alert capture (*"StillCent turns payment alerts like Apple Pay taps, app notifications, or bank SMS into a clean ledger — right on this iPhone."*) with 3 consumer points (`Automatic from your alerts`, `No bank login or account linking`, `Completely on-device`).
      2. `Smart, completely on-device` — plain-English Apple Intelligence explanation + `ModelStatusView` (`Apple Intelligence Ready` upfront, locale/language probes tucked under collapsed `Technical details` disclosure).
      3. `Choose your primary currency` — wheel picker displaying symbol + code + full currency name (e.g. `₹ INR — Indian Rupee`).
-     4. `Turn on automatic capture` — clean scannable channel rows (`Apple Pay`, `Bank & UPI Notifications`, `Bank SMS`) with 1-tap `Add ↗` / `Set Up ↗` / `iOS 27+`, plus `Start Tracking` and `Skip for now`.
+     4. `Turn on automatic capture` — clean scannable channel rows with 1-tap `Add ↗` / `Set Up ↗` / `iOS 27+`, currency-aware notification copy (**Bank & UPI Notifications** for `INR`, **Banking & Wallet Notifications** globally), **Bank SMS** shown only for the 11 SMS-heavy currencies and omitted for global currencies with a calm plain note (*"Get bank alerts over SMS too? You can enable Bank SMS anytime in Settings."* — not a link), plus `Start Tracking` and `Skip for now`.
 4. **Privacy & Data:**
    - Plain-English `100% On-Device Storage` summary (transactions and original alerts stay encrypted on this iPhone; non-transaction messages are cleared automatically; no cloud sync or analytics).
    - *(iOS)* `How your data is handled` (`PrivacyDetailsView` in plain English) & `Show Onboarding Again`.
