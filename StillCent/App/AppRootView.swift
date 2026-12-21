@@ -123,12 +123,6 @@ struct PendingAlertDrainTrigger: Equatable, Hashable, Sendable {
 }
 
 enum PendingAlertDrainPolicy {
-    nonisolated static let autoDrainsOnAppOpen = false
-
-    nonisolated static func mayDrain(completedOnboarding: Bool, scenePhase: ScenePhase) -> Bool {
-        completedOnboarding && scenePhase == .active
-    }
-
     nonisolated static func mayDrain(
         completedOnboarding: Bool,
         scenePhase: ScenePhase,

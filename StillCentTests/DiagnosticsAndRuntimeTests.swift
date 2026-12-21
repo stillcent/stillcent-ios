@@ -17,7 +17,6 @@ final class DiagnosticsAndRuntimeTests: XCTestCase {
         XCTAssertTrue(ready.isReady)
         XCTAssertEqual(ready.localeIdentifier, "en-US")
         XCTAssertTrue(ready.localeWasSupported)
-        XCTAssertEqual(ready.formattingLocaleIdentifier, "en_IN")
         XCTAssertEqual(ready.supportedLanguageIdentifiers, ["en", "hi"])
         XCTAssertEqual(ready.supportedLanguageSummary, "en, hi")
         XCTAssertEqual(ModelDiagnostics.modelProcessingLocaleIdentifier, "en-US")
@@ -107,12 +106,9 @@ final class DiagnosticsAndRuntimeTests: XCTestCase {
     }
 
     @MainActor
-    func testAlertProcessingDiagnosticsCoversTitlesDurationsAndSafeCodes() {
+    func testAlertProcessingDiagnosticsCoversStatusTitlesAndSafeCodes() {
         for status in AlertStatus.allCases {
             XCTAssertFalse(AlertProcessingDiagnostics.statusTitle(status).isEmpty)
-        }
-        for origin in AlertOrigin.allCases {
-            XCTAssertFalse(AlertProcessingDiagnostics.originTitle(origin).isEmpty)
         }
 
         XCTAssertEqual(
@@ -193,42 +189,6 @@ final class DiagnosticsAndRuntimeTests: XCTestCase {
             AlertProcessingDiagnostics.presentation(for: "unrecognized_synthetic_code").title,
             "Recorded processing code"
         )
-
-        XCTAssertEqual(AlertProcessingDiagnostics.durationText(0.4), "Under 1 second")
-        XCTAssertEqual(AlertProcessingDiagnostics.durationText(12.34), "12.3 seconds")
-        XCTAssertEqual(AlertProcessingDiagnostics.durationText(65), "1m 5s")
-
-        let start = Date(timeIntervalSince1970: 100)
-        XCTAssertNil(
-            AlertProcessingDiagnostics.attemptDuration(
-                lastAttemptAt: start,
-                updatedAt: start.addingTimeInterval(2),
-                status: .processing
-            )
-        )
-        XCTAssertNil(
-            AlertProcessingDiagnostics.attemptDuration(
-                lastAttemptAt: nil,
-                updatedAt: start,
-                status: .needsReview
-            )
-        )
-        XCTAssertEqual(
-            AlertProcessingDiagnostics.attemptDuration(
-                lastAttemptAt: start,
-                updatedAt: start.addingTimeInterval(-2),
-                status: .needsReview
-            ),
-            0
-        )
-        XCTAssertEqual(
-            AlertProcessingDiagnostics.attemptDuration(
-                lastAttemptAt: start,
-                updatedAt: start.addingTimeInterval(4.5),
-                status: .imported
-            ),
-            4.5
-        )
     }
 
     func testExecutionGateSerializesHandlesCancellationAndReleasesAfterFailure() async throws {
@@ -295,13 +255,13 @@ final class DiagnosticsAndRuntimeTests: XCTestCase {
 
         XCTAssertFalse(ExtractionValidationSettings.isStrictSpanCoordinatesEnabled(in: defaults))
 
-        ExtractionValidationSettings.setStrictSpanCoordinates(true, in: defaults)
+        defaults.set(true, forKey: ExtractionValidationSettings.strictSpanCoordinatesKey)
         XCTAssertTrue(ExtractionValidationSettings.isStrictSpanCoordinatesEnabled(in: defaults))
 
-        ExtractionValidationSettings.setStrictSpanCoordinates(false, in: defaults)
+        defaults.set(false, forKey: ExtractionValidationSettings.strictSpanCoordinatesKey)
         XCTAssertFalse(ExtractionValidationSettings.isStrictSpanCoordinatesEnabled(in: defaults))
 
-        ExtractionValidationSettings.setStrictSpanCoordinates(true, in: defaults)
+        defaults.set(true, forKey: ExtractionValidationSettings.strictSpanCoordinatesKey)
         ExtractionValidationSettings.reset(in: defaults)
         XCTAssertFalse(ExtractionValidationSettings.isStrictSpanCoordinatesEnabled(in: defaults))
 

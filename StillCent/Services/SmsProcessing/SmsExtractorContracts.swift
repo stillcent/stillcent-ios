@@ -57,29 +57,6 @@ nonisolated enum TransactionParserError: Error, Equatable, Sendable {
     case contextWindowExceeded
     case generationFailed
 
-    var isRetryable: Bool {
-        switch self {
-        case .modelUnavailable(.appleIntelligenceNotEnabled),
-            .modelUnavailable(.modelNotReady),
-            .modelUnavailable(.unknown),
-            .timedOut,
-            .cancelled,
-            .assetsUnavailable,
-            .rateLimited,
-            .concurrentRequests:
-            true
-        case .modelUnavailable(.deviceNotEligible),
-            .unsupportedLanguageOrLocale,
-            .guardrailViolation,
-            .unsupportedGuide,
-            .decodingFailure,
-            .modelRefused,
-            .contextWindowExceeded,
-            .generationFailed:
-            false
-        }
-    }
-
     var safeCode: String {
         switch self {
         case .modelUnavailable(let reason):

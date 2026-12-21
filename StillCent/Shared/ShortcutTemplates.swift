@@ -247,15 +247,6 @@ nonisolated struct ShortcutTemplate: Identifiable, Equatable, Sendable {
         }
     }
 
-    func displaySubtitle(for currencyCode: String) -> String {
-        switch kind {
-        case .applePay, .bankSMS:
-            subtitle
-        case .appNotifications:
-            Self.appNotificationsSubtitle(for: currencyCode)
-        }
-    }
-
     var postImportChecklist: [String] {
         postImportChecklist(for: PrimaryCurrencySettings.currentCode)
     }

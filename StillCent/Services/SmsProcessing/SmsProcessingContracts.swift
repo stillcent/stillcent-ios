@@ -362,27 +362,6 @@ nonisolated struct SmsAnalysis: Codable, Equatable, Sendable {
     }
 }
 
-nonisolated enum PersistenceGateResult: String, Codable, Sendable {
-    case eligible
-    case reviewRequired = "review_required"
-    case notPosted = "not_posted"
-    case multipleEvents = "multiple_events"
-    case blockedByMode = "blocked_by_mode"
-    case invalidOperation = "invalid_operation"
-}
-
-nonisolated struct PersistenceGateCheck: Codable, Equatable, Sendable {
-    let check: String
-    let passed: Bool
-    let reasonCode: String?
-}
-
-nonisolated struct PersistenceGateDecision: Codable, Equatable, Sendable {
-    let result: PersistenceGateResult
-    let primaryReason: String
-    let checks: [PersistenceGateCheck]
-}
-
 protocol SmsProcessingObserver: Sendable {
     func didReceive(_ event: SmsProcessingObserverEvent) async
 }

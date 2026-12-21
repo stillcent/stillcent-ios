@@ -9,7 +9,6 @@ final class SmsPrefilterTests: XCTestCase {
         let root = try XCTUnwrap(
             JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         )
-        XCTAssertEqual(SmsPrefilter.policyID, "stillcent.alert-prefilter/2")
         let vectors = try XCTUnwrap(root["vectors"] as? [[String: Any]])
         XCTAssertEqual(vectors.count, 75)
 

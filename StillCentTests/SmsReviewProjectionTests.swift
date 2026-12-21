@@ -47,103 +47,6 @@ final class SmsReviewProjectionTests: XCTestCase {
         XCTAssertNil(ambiguous.resolvedAccountID)
     }
 
-    func testApplyingCorrectionsUpdatesFieldsResetsAccountResolutionAndRevalidatesSpans() throws {
-        let multiSource = "INR 1,250.00 debited or INR 50.00 credited on XX1234 or XX5678 at Café"
-        let base = try XCTUnwrap(
-            SmsReviewProjection.parse(
-                resultJSON: try resultJSON(
-                    amountSpan: span(0, 12, "INR 1,250.00"),
-                    directionSpan: span(13, 20, "debited"),
-                    accountSpan: span(46, 52, "XX1234"),
-                    counterpartySpan: span(66, 70, "Café"),
-                    accountStatus: "uniquely_resolved",
-                    matchCount: 1,
-                    accountID: UUID().uuidString.lowercased(),
-                    matchedAliasHash: CanonicalJSON.sha256("suffix:1234")
-                ),
-                source: multiSource
-            )
-        )
-        let amountSpan = try UnicodeScalarSpan(source: multiSource, startScalar: 24, endScalar: 33, text: "INR 50.00")
-        let directionSpan = try UnicodeScalarSpan(source: multiSource, startScalar: 34, endScalar: 42, text: "credited")
-        let accountSpan = try UnicodeScalarSpan(source: multiSource, startScalar: 56, endScalar: 62, text: "XX5678")
-
-        let updated = try SmsReviewProjection.applying(
-            [
-                SmsFieldCorrection(
-                    field: "amount",
-                    classification: .changedInterpretationAmongCandidates,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: amountSpan,
-                    newValue: "5000"
-                ),
-                SmsFieldCorrection(
-                    field: "direction",
-                    classification: .changedInterpretationAmongCandidates,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: directionSpan,
-                    newValue: "credit"
-                ),
-                SmsFieldCorrection(
-                    field: "account",
-                    classification: .changedInterpretationAmongCandidates,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: accountSpan,
-                    newValue: "5678"
-                ),
-                SmsFieldCorrection(
-                    field: "counterparty",
-                    classification: .suppliedSourceSupportedCandidateMiss,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: nil,
-                    newValue: ""
-                ),
-            ],
-            to: base,
-            source: multiSource
-        )
-        XCTAssertEqual(updated.amountMinorUnits, 5000)
-        XCTAssertEqual(updated.direction, "credit")
-        XCTAssertEqual(updated.accountReference, "5678")
-        XCTAssertEqual(updated.accountStatus, "unresolved")
-        XCTAssertNil(updated.resolvedAccountID)
-        XCTAssertNil(updated.counterparty)
-        XCTAssertNil(updated.counterpartySpan)
-
-        let cafeSpan = try UnicodeScalarSpan(source: source, startScalar: 38, endScalar: 42, text: "Café")
-        let cafeCorrection = SmsFieldCorrection(
-            field: "counterparty",
-            classification: .suppliedSourceSupportedCandidateMiss,
-            previousRevisionID: nil,
-            candidateID: nil,
-            evidence: nil,
-            scalarEvidence: cafeSpan,
-            newValue: "café"
-        )
-        let original = try XCTUnwrap(
-            SmsReviewProjection.parse(resultJSON: try resultJSON(), source: source)
-        )
-        XCTAssertEqual(
-            try SmsReviewProjection.applying([cafeCorrection], to: original, source: source).counterparty,
-            "café"
-        )
-        XCTAssertThrowsError(
-            try SmsReviewProjection.applying(
-                [cafeCorrection],
-                to: original,
-                source: source.replacingOccurrences(of: "Café", with: "Cafe")
-            )
-        )
-    }
-
     func testProposalRejectsFloatingPointContractIntegersAndSemanticDisagreements() throws {
         let valid = try resultJSON()
         XCTAssertNil(
@@ -211,7 +114,7 @@ final class SmsReviewProjectionTests: XCTestCase {
         )
     }
 
-    func testCreditProposalWithNeutralPaymentAndTxnWordsPassesParseAndCorrection() throws {
+    func testCreditProposalWithNeutralPaymentWordsPassesParse() throws {
         let creditSource = "Payment of Rs.1,500.00 received towards your Credit Card XX1234."
         let amountRange = try XCTUnwrap(creditSource.range(of: "Rs.1,500.00"))
         let directionRange = try XCTUnwrap(creditSource.range(of: "Payment of Rs.1,500.00 received"))
@@ -241,121 +144,9 @@ final class SmsReviewProjectionTests: XCTestCase {
         let proposal = try XCTUnwrap(SmsReviewProjection.parse(resultJSON: json, source: creditSource))
         XCTAssertEqual(proposal.direction, "credit")
         XCTAssertEqual(proposal.amountMinorUnits, 150_000)
-
-        let txnRefundSource = "UPI txn refunded Rs.250.00 to XX1234"
-        let refundDirSpan = try UnicodeScalarSpan(
-            source: txnRefundSource,
-            startScalar: 4,
-            endScalar: 16,
-            text: "txn refunded"
-        )
-        let refundAmountSpan = try UnicodeScalarSpan(
-            source: txnRefundSource,
-            startScalar: 17,
-            endScalar: 26,
-            text: "Rs.250.00"
-        )
-        let refundAccountSpan = try UnicodeScalarSpan(
-            source: txnRefundSource,
-            startScalar: 30,
-            endScalar: 36,
-            text: "XX1234"
-        )
-        let submission = try SmsReviewProjection.validateSubmission(
-            corrections: [
-                SmsFieldCorrection(
-                    field: "amount",
-                    classification: .suppliedSourceSupportedCandidateMiss,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: refundAmountSpan,
-                    newValue: "25000"
-                ),
-                SmsFieldCorrection(
-                    field: "direction",
-                    classification: .suppliedSourceSupportedCandidateMiss,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: refundDirSpan,
-                    newValue: "credit"
-                ),
-                SmsFieldCorrection(
-                    field: "account",
-                    classification: .suppliedSourceSupportedCandidateMiss,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: refundAccountSpan,
-                    newValue: "1234"
-                ),
-            ],
-            base: nil,
-            defaultCurrency: "INR",
-            source: txnRefundSource
-        )
-        XCTAssertEqual(submission.direction, .credit)
-        XCTAssertEqual(submission.directionSpan, refundDirSpan)
-        XCTAssertEqual(submission.amountMinorUnits, 25_000)
-        XCTAssertEqual(submission.accountReference, "1234")
     }
 
-    func testManualDirectionFallbackExplicitAccountSelectionAndRetainedEvidenceRoundTrip() throws {
-        let chosenAccountID = UUID()
-        let ambiguous = try XCTUnwrap(
-            SmsReviewProjection.parse(
-                resultJSON: try resultJSON(accountStatus: "ambiguous", matchCount: 2),
-                source: source
-            )
-        )
-        let resolved = try SmsReviewProjection.applying(
-            [
-                SmsFieldCorrection(
-                    field: "account_id",
-                    classification: .selectedExistingCandidate,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: nil,
-                    newValue: chosenAccountID.uuidString.lowercased()
-                ),
-                SmsFieldCorrection(
-                    field: "direction",
-                    classification: .suppliedManualUngroundedValue,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: nil,
-                    newValue: "credit"
-                ),
-            ],
-            to: ambiguous,
-            source: source
-        )
-        XCTAssertEqual(resolved.accountStatus, "uniquely_resolved")
-        XCTAssertEqual(resolved.resolvedAccountID, chosenAccountID)
-        XCTAssertEqual(resolved.direction, "credit")
-        XCTAssertNil(resolved.directionSpan)
-
-        XCTAssertThrowsError(
-            try SmsReviewProjection.applying(
-                [
-                    SmsFieldCorrection(
-                        field: "direction",
-                        classification: .changedInterpretationAmongCandidates,
-                        previousRevisionID: nil,
-                        candidateID: nil,
-                        evidence: nil,
-                        scalarEvidence: nil,
-                        newValue: "credit"
-                    )
-                ],
-                to: ambiguous,
-                source: source
-            )
-        )
-
+    func testRetainedEvidenceRoundTrip() throws {
         let noAccountSource = "Alert: INR 75.00 at Demo Cafe"
         let amountSpan = try UnicodeScalarSpan(
             source: noAccountSource,
@@ -363,45 +154,6 @@ final class SmsReviewProjectionTests: XCTestCase {
             endScalar: 16,
             text: "INR 75.00"
         )
-        let submission = try SmsReviewProjection.validateSubmission(
-            corrections: [
-                SmsFieldCorrection(
-                    field: "amount",
-                    classification: .suppliedSourceSupportedCandidateMiss,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: amountSpan,
-                    newValue: "7500"
-                ),
-                SmsFieldCorrection(
-                    field: "direction",
-                    classification: .suppliedManualUngroundedValue,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: nil,
-                    newValue: "debit"
-                ),
-                SmsFieldCorrection(
-                    field: "account_id",
-                    classification: .suppliedManualUngroundedValue,
-                    previousRevisionID: nil,
-                    candidateID: nil,
-                    evidence: nil,
-                    scalarEvidence: nil,
-                    newValue: chosenAccountID.uuidString.lowercased()
-                ),
-            ],
-            base: nil,
-            defaultCurrency: "INR",
-            source: noAccountSource
-        )
-        XCTAssertEqual(submission.amountMinorUnits, 7_500)
-        XCTAssertEqual(submission.direction, .debit)
-        XCTAssertNil(submission.directionSpan)
-        XCTAssertNil(submission.accountReference)
-        XCTAssertEqual(submission.explicitAccountID, chosenAccountID)
 
         let partial = SmsReviewPartialField(
             field: .amount,

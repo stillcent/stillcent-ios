@@ -34,28 +34,8 @@ enum TransactionAccountFilter: Equatable, Hashable, Sendable {
         }
     }
 
-    func activeSystemImage(accounts: [Account]) -> String {
-        switch self {
-        case .all:
-            return "line.3.horizontal.decrease.circle"
-        case .unknown:
-            return Self.systemImage(for: .unknown)
-        case .account(let selectedAccountID):
-            if let account = accounts.first(where: { $0.id == selectedAccountID }) {
-                return Self.systemImage(for: account.kind)
-            }
-            return "creditcard"
-        }
-    }
-
     static func hasUnassignedTransactions(in transactions: [Transaction]) -> Bool {
         transactions.contains { $0.accountID == nil }
-    }
-
-    static func shouldShowFilter(accounts: [Account], transactions: [Transaction]) -> Bool {
-        let hasUnassigned = hasUnassignedTransactions(in: transactions)
-        let distinctBucketCount = accounts.count + (hasUnassigned ? 1 : 0)
-        return distinctBucketCount > 1
     }
 
     static func options(
@@ -167,39 +147,6 @@ enum TransactionAccountFilter: Equatable, Hashable, Sendable {
                 && matchesSearch(transaction, searchText: searchText)
         }
     }
-
-    static func emptyState(
-        accountFilter: TransactionAccountFilter,
-        searchText: String,
-        accounts: [Account]
-    ) -> TransactionEmptyState {
-        if accountFilter.isActive {
-            let label = accountFilter.activeLabel(accounts: accounts) ?? "this account"
-            let detail =
-                searchText.isEmpty
-                ? "There are no transactions recorded for \(label)."
-                : "No transactions for \(label) match \"\(searchText)\"."
-            return TransactionEmptyState(
-                title: "No transactions for \(label)",
-                detail: detail,
-                actionTitle: "Show All Accounts"
-            )
-        }
-
-        if !searchText.isEmpty {
-            return TransactionEmptyState(
-                title: "No matches",
-                detail: "Try a different counterparty or account.",
-                actionTitle: nil
-            )
-        }
-
-        return TransactionEmptyState(
-            title: "No transactions",
-            detail: "Use the plus button to try a synthetic transaction alert.",
-            actionTitle: nil
-        )
-    }
 }
 
 struct TransactionAccountFilterOption: Identifiable, Equatable, Hashable, Sendable {
@@ -208,10 +155,4 @@ struct TransactionAccountFilterOption: Identifiable, Equatable, Hashable, Sendab
     let systemImage: String
 
     var id: TransactionAccountFilter { filter }
-}
-
-struct TransactionEmptyState: Equatable, Sendable {
-    let title: String
-    let detail: String
-    let actionTitle: String?
 }

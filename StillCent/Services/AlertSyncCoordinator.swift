@@ -192,21 +192,6 @@ final class AlertSyncCoordinator {
         }
     }
 
-    func cancelForegroundSync(liveEngine: LiveEngineCoordinator?) {
-        foregroundSyncTask?.cancel()
-        foregroundSyncTask = nil
-        liveEngine?.stopActiveProcessing()
-        isSyncing = false
-        isPausedForBackgroundExpiration = false
-        shouldResumePausedSyncWhenIdle = false
-        activeSyncSessionID = nil
-        activeExpirationFlag = nil
-        endActiveBackgroundTaskIfNeeded()
-        Task { @MainActor [liveActivityManager] in
-            await liveActivityManager.cancelSync()
-        }
-    }
-
     func reset() {
         foregroundSyncTask?.cancel()
         foregroundSyncTask = nil

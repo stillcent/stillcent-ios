@@ -32,17 +32,6 @@ enum DirectionBFont {
     }
 }
 
-struct DirectionBTabularMonoModifier: ViewModifier {
-    let style: Font.TextStyle
-    let weight: Font.Weight
-
-    func body(content: Content) -> some View {
-        content
-            .font(DirectionBFont.tabularMono(style, weight: weight))
-            .monospacedDigit()
-    }
-}
-
 struct DirectionBSingleLineReadoutModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -52,13 +41,6 @@ struct DirectionBSingleLineReadoutModifier: ViewModifier {
 }
 
 extension View {
-    func directionBTabularMono(
-        _ style: Font.TextStyle = .body,
-        weight: Font.Weight = .regular
-    ) -> some View {
-        modifier(DirectionBTabularMonoModifier(style: style, weight: weight))
-    }
-
     func directionBSingleLineReadout() -> some View {
         modifier(DirectionBSingleLineReadoutModifier())
     }

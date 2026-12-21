@@ -18,39 +18,12 @@ nonisolated enum AlertProcessingMode: String, CaseIterable, Identifiable, Sendab
             "Instant"
         }
     }
-
-    var summaryDescription: String {
-        switch self {
-        case .manual:
-            "Incoming alerts wait quietly on this iPhone until you tap Sync on Home."
-        case .dailyPrompt:
-            "Incoming alerts wait quietly until your daily prompt time. If alerts are waiting, "
-                + "StillCent posts one reminder with a Sync Now action."
-        case .instant:
-            "Runs on-device extraction as soon as a Shortcut alert arrives. If iOS pauses background "
-                + "work while locked, the alert stays queued for Home Sync."
-        }
-    }
 }
 
 nonisolated struct AlertProcessingSnapshot: Equatable, Hashable, Sendable {
     let mode: AlertProcessingMode
     let dailyHour: Int
     let dailyMinute: Int
-
-    func formattedDailyTime(
-        calendar: Calendar = .current,
-        locale: Locale = .current
-    ) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = locale
-        formatter.dateStyle = .none
-        formatter.timeStyle = .short
-        let date = dailyTimeDate(calendar: calendar)
-        return formatter.string(from: date)
-    }
 
     func dailyTimeDate(
         referenceDate: Date = .now,

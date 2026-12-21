@@ -1346,7 +1346,7 @@ final class AlertIngestionServiceTests: XCTestCase {
         XCTAssertEqual(relaxedReceipt.disposition, .imported)
 
         // Enable strict mode -> new ingestion fails with out-of-bounds.
-        ExtractionValidationSettings.setStrictSpanCoordinates(true)
+        UserDefaults.standard.set(true, forKey: ExtractionValidationSettings.strictSpanCoordinatesKey)
         let strictBody = "INR 500.00 was debited from account **0000 at Demo Store."
         let strictReceipt = try await service.ingest(
             body: strictBody,
@@ -1368,7 +1368,7 @@ final class AlertIngestionServiceTests: XCTestCase {
         )
 
         // Turn strict mode OFF, then retry "original" -> preserves parent strict=true.
-        ExtractionValidationSettings.setStrictSpanCoordinates(false)
+        UserDefaults.standard.set(false, forKey: ExtractionValidationSettings.strictSpanCoordinatesKey)
         let originalRetry = try await service.retry(
             alertID: strictAlertID,
             parentOperationID: parentOp.id,
