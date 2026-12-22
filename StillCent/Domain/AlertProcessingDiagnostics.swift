@@ -23,38 +23,6 @@ enum AlertProcessingDiagnostics {
         }
     }
 
-    static func originTitle(_ origin: AlertOrigin) -> String {
-        switch origin {
-        case .shortcut:
-            "Shortcut automation"
-        case .manual:
-            "Manual import"
-        }
-    }
-
-    static func attemptDuration(
-        lastAttemptAt: Date?,
-        updatedAt: Date,
-        status: AlertStatus
-    ) -> TimeInterval? {
-        guard status != .processing, let lastAttemptAt else { return nil }
-        return max(0, updatedAt.timeIntervalSince(lastAttemptAt))
-    }
-
-    static func durationText(_ duration: TimeInterval) -> String {
-        if duration < 1 {
-            return "Under 1 second"
-        }
-        if duration < 60 {
-            return String(format: "%.1f seconds", duration)
-        }
-
-        let totalSeconds = Int(duration.rounded())
-        let minutes = totalSeconds / 60
-        let seconds = totalSeconds % 60
-        return "\(minutes)m \(seconds)s"
-    }
-
     static func presentation(for code: String) -> ProcessingCodePresentation {
         switch code {
         case "model_appleIntelligenceNotEnabled":

@@ -73,10 +73,6 @@ nonisolated enum AlertSourceChannel: String, CaseIterable, Codable, Identifiable
             "square.and.pencil"
         }
     }
-
-    var isExternalNotificationOrSms: Bool {
-        self == .sms || self == .appNotification || self == .emailNotification
-    }
 }
 
 nonisolated enum AccountResolutionKind: String, CaseIterable, Codable, Identifiable, Sendable {
@@ -290,17 +286,6 @@ final class Transaction {
         get { merchant }
         set { merchant = newValue }
     }
-
-    var decimalAmount: Decimal {
-        let scale = CurrencyFormatter.supportedScales[currencyCode.uppercased()] ?? 2
-        let divisor = pow(Decimal(10), scale)
-        return Decimal(amountMinorUnits) / divisor
-    }
-}
-
-nonisolated private func pow(_ base: Decimal, _ exponent: Int) -> Decimal {
-    guard exponent > 0 else { return 1 }
-    return (0..<exponent).reduce(Decimal(1)) { partial, _ in partial * base }
 }
 
 @Model

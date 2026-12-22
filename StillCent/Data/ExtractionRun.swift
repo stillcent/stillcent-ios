@@ -1,49 +1,6 @@
 import Foundation
 import SwiftData
 
-/// Schema-compatibility value types retained for `StillCentSchemaV2`..`V7`.
-enum DraftClassification: String, Sendable {
-    case transaction
-    case nonTransaction = "non_transaction"
-}
-
-struct ParsedAlertDraft: Equatable, Sendable {
-    let classification: DraftClassification
-    let direction: String
-    let amountText: String
-    let merchant: String
-    let accountLabel: String
-    let occurredAtText: String
-    let currencyCode: String
-}
-
-enum EvidenceValidationStage: String, CaseIterable, Sendable {
-    case classification
-    case direction
-    case amount
-    case merchant
-    case account
-    case date
-}
-
-enum EvidenceValidationStageState: String, Sendable {
-    case passed
-    case failed
-    case notRun = "not_run"
-}
-
-enum ExtractionValidationOutcome: String, CaseIterable, Sendable {
-    case notPerformed = "not_performed"
-    case passed
-    case failed
-}
-
-enum ExtractionRunDisposition: String, CaseIterable, Sendable {
-    case imported
-    case queued
-    case needsReview = "needs_review"
-}
-
 /// A local, owner-visible snapshot of one historical parser attempt.
 ///
 /// `exactInstructions`, `exactRequest`, and the draft fields are sensitive financial
@@ -119,79 +76,5 @@ final class ExtractionRun {
             .joined(separator: "\n")
         self.exactInstructions = exactInstructions
         self.exactRequest = exactRequest
-    }
-
-    var parserDraft: ParsedAlertDraft? {
-        guard
-            let classificationRawValue = draftClassificationRawValue,
-            let classification = DraftClassification(rawValue: classificationRawValue),
-            let direction = draftDirection,
-            let amountText = draftAmountText,
-            let merchant = draftMerchant,
-            let accountLabel = draftAccountLabel,
-            let occurredAtText = draftOccurredAtText,
-            let currencyCode = draftCurrencyCode
-        else {
-            return nil
-        }
-
-        return ParsedAlertDraft(
-            classification: classification,
-            direction: direction,
-            amountText: amountText,
-            merchant: merchant,
-            accountLabel: accountLabel,
-            occurredAtText: occurredAtText,
-            currencyCode: currencyCode
-        )
-    }
-
-    var supportedLanguageIdentifiers: [String] {
-        supportedLanguageIdentifiersRawValue
-            .split(separator: "\n")
-            .map(String.init)
-    }
-
-    var validationOutcome: ExtractionValidationOutcome? {
-        validationOutcomeRawValue.flatMap(ExtractionValidationOutcome.init(rawValue:))
-    }
-
-    var terminalDisposition: ExtractionRunDisposition? {
-        terminalDispositionRawValue.flatMap(ExtractionRunDisposition.init(rawValue:))
-    }
-
-    var acceptedDirection: TransactionDirection? {
-        acceptedDirectionRawValue.flatMap(TransactionDirection.init(rawValue:))
-    }
-
-    var acceptedReviewState: ReviewState? {
-        acceptedReviewStateRawValue.flatMap(ReviewState.init(rawValue:))
-    }
-
-    var totalDuration: TimeInterval? {
-        completedAt.map { max(0, $0.timeIntervalSince(startedAt)) }
-    }
-
-    var parserDuration: TimeInterval? {
-        responseReceivedAt.map { max(0, $0.timeIntervalSince(startedAt)) }
-    }
-
-    func validationState(for stage: EvidenceValidationStage) -> EvidenceValidationStageState? {
-        let rawValue: String?
-        switch stage {
-        case .classification:
-            rawValue = validationClassificationStateRawValue
-        case .direction:
-            rawValue = validationDirectionStateRawValue
-        case .amount:
-            rawValue = validationAmountStateRawValue
-        case .merchant:
-            rawValue = validationMerchantStateRawValue
-        case .account:
-            rawValue = validationAccountStateRawValue
-        case .date:
-            rawValue = validationDateStateRawValue
-        }
-        return rawValue.flatMap(EvidenceValidationStageState.init(rawValue:))
     }
 }

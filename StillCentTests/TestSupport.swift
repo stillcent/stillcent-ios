@@ -111,7 +111,7 @@ enum TestFixtures {
         let previous = defaults.object(forKey: ExtractionValidationSettings.strictSpanCoordinatesKey)
         ExtractionValidationSettings.reset(in: defaults)
         if let enabled {
-            ExtractionValidationSettings.setStrictSpanCoordinates(enabled, in: defaults)
+            defaults.set(enabled, forKey: ExtractionValidationSettings.strictSpanCoordinatesKey)
         }
         return {
             ExtractionValidationSettings.reset(in: defaults)

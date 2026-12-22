@@ -24,11 +24,6 @@ struct ModelDiagnostic: Equatable, Sendable {
             ? "Not reported by the system model right now"
             : supportedLanguageIdentifiers.joined(separator: ", ")
     }
-
-    var formattingLocaleIdentifier: String {
-        localeSupportProbes.first { $0.isSupported == nil }?.localeIdentifier
-            ?? "Not reported"
-    }
 }
 
 enum ModelAvailabilityDiagnosticState: Equatable, Sendable {

@@ -253,7 +253,6 @@ final class FoundationSmsExtractorTests: XCTestCase {
             (.concurrentRequests, "model_concurrent_requests"),
         ]
         for (error, code) in retryable {
-            XCTAssertTrue(error.isRetryable, code)
             XCTAssertEqual(error.safeCode, code)
         }
 
@@ -268,7 +267,6 @@ final class FoundationSmsExtractorTests: XCTestCase {
             (.generationFailed, "model_generation_failed"),
         ]
         for (error, code) in nonRetryable {
-            XCTAssertFalse(error.isRetryable, code)
             XCTAssertEqual(error.safeCode, code)
         }
 

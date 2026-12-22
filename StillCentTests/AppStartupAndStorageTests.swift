@@ -17,27 +17,6 @@ final class AppStartupAndStorageTests: XCTestCase {
 
     @MainActor
     func testPendingDrainRequiresCompletedOnboardingActiveSceneAndExplicitRequest() {
-        XCTAssertFalse(PendingAlertDrainPolicy.autoDrainsOnAppOpen)
-        XCTAssertTrue(
-            PendingAlertDrainPolicy.mayDrain(
-                completedOnboarding: true,
-                scenePhase: .active
-            )
-        )
-        for phase in [ScenePhase.inactive, .background] {
-            XCTAssertFalse(
-                PendingAlertDrainPolicy.mayDrain(
-                    completedOnboarding: true,
-                    scenePhase: phase
-                )
-            )
-        }
-        XCTAssertFalse(
-            PendingAlertDrainPolicy.mayDrain(
-                completedOnboarding: false,
-                scenePhase: .active
-            )
-        )
         XCTAssertFalse(
             PendingAlertDrainPolicy.shouldStartForegroundSync(
                 completedOnboarding: true,

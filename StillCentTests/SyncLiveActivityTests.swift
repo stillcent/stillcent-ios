@@ -730,9 +730,9 @@ final class SyncLiveActivityTests: XCTestCase {
         )
         await waitStarted.value
 
-        coordinator.cancelForegroundSync(liveEngine: liveEngine)
+        liveEngine.stopActiveProcessing()
         gate.unblockFirstCall()
-        try await Task.sleep(for: .milliseconds(50))
+        await coordinator.waitForForegroundSync()
 
         XCTAssertFalse(coordinator.isSyncing)
         XCTAssertFalse(manager.isActivityActive)

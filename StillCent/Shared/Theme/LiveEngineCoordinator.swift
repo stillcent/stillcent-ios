@@ -115,15 +115,6 @@ nonisolated struct LiveEngineActiveAlert: Equatable, Sendable {
 }
 
 nonisolated enum LiveEngineDeduplicator {
-    static func queuedAlertIDs(
-        _ candidates: [(id: UUID, status: AlertStatus)],
-        activeAlertID: UUID?
-    ) -> [UUID] {
-        candidates
-            .filter { ($0.status == .pending || $0.status == .processing) && $0.id != activeAlertID }
-            .map(\.id)
-    }
-
     static func deduplicatedQueuedAlerts(
         _ alerts: [InboxAlert],
         activeAlertID: UUID?

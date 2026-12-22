@@ -3,7 +3,6 @@ import SwiftData
 
 enum SmsOperationState: String, CaseIterable, Sendable {
     case admitted
-    case awaitingConfiguration = "awaiting_configuration"
     case ready
     case claimed
     case analyzed

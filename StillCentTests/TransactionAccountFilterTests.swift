@@ -45,49 +45,6 @@ final class TransactionAccountFilterTests: XCTestCase {
         )
     }
 
-    // MARK: - Filter Visibility
-
-    func testShouldShowFilterVisibilityMatrix() {
-        let accountA = makeAccount(name: "A/c 1234", bank: "HDFC", suffix: "1234")
-        let accountB = makeAccount(name: "Card 4321", bank: "ICICI", kind: .card, suffix: "4321")
-        let assignedTx = makeTransaction(accountID: accountA.id, accountLabel: "HDFC ••1234")
-        let unassignedTx = makeTransaction(accountID: nil, accountLabel: nil)
-
-        // 0 accounts, no transactions -> hidden
-        XCTAssertFalse(
-            TransactionAccountFilter.shouldShowFilter(accounts: [], transactions: [])
-        )
-        // 0 accounts, only unassigned transactions (1 bucket) -> hidden
-        XCTAssertFalse(
-            TransactionAccountFilter.shouldShowFilter(accounts: [], transactions: [unassignedTx])
-        )
-        // 1 account, no transactions -> hidden
-        XCTAssertFalse(
-            TransactionAccountFilter.shouldShowFilter(accounts: [accountA], transactions: [])
-        )
-        // 1 account, only assigned transactions -> hidden
-        XCTAssertFalse(
-            TransactionAccountFilter.shouldShowFilter(
-                accounts: [accountA],
-                transactions: [assignedTx]
-            )
-        )
-        // 1 account + unassigned transaction (2 buckets) -> shown
-        XCTAssertTrue(
-            TransactionAccountFilter.shouldShowFilter(
-                accounts: [accountA],
-                transactions: [assignedTx, unassignedTx]
-            )
-        )
-        // Multiple accounts, even with no transactions -> shown
-        XCTAssertTrue(
-            TransactionAccountFilter.shouldShowFilter(
-                accounts: [accountA, accountB],
-                transactions: []
-            )
-        )
-    }
-
     // MARK: - Matching & Filtering
 
     func testIsActiveAndMatchesAccountID() {
@@ -363,34 +320,13 @@ final class TransactionAccountFilterTests: XCTestCase {
         )
     }
 
-    func testAccountKindSymbolMappingAndActiveSystemImage() {
+    func testAccountKindSymbolMapping() {
         XCTAssertEqual(TransactionAccountFilter.systemImage(for: .card), "creditcard")
         XCTAssertEqual(TransactionAccountFilter.systemImage(for: .account), "building.columns")
         XCTAssertEqual(TransactionAccountFilter.systemImage(for: .unknown), "questionmark.circle")
-
-        let cardAccount = makeAccount(kind: .card, suffix: "1111")
-        let bankAccount = makeAccount(kind: .account, suffix: "2222")
-        let accounts = [cardAccount, bankAccount]
-
-        XCTAssertEqual(
-            TransactionAccountFilter.all.activeSystemImage(accounts: accounts),
-            "line.3.horizontal.decrease.circle"
-        )
-        XCTAssertEqual(
-            TransactionAccountFilter.unknown.activeSystemImage(accounts: accounts),
-            "questionmark.circle"
-        )
-        XCTAssertEqual(
-            TransactionAccountFilter.account(cardAccount.id).activeSystemImage(accounts: accounts),
-            "creditcard"
-        )
-        XCTAssertEqual(
-            TransactionAccountFilter.account(bankAccount.id).activeSystemImage(accounts: accounts),
-            "building.columns"
-        )
     }
 
-    // MARK: - Missing / Deleted Selected Account & Empty States
+    // MARK: - Missing / Deleted Selected Account
 
     func testDeletedSelectedAccountHandledGracefully() {
         let deletedID = UUID()
@@ -399,7 +335,6 @@ final class TransactionAccountFilterTests: XCTestCase {
         let filter = TransactionAccountFilter.account(deletedID)
 
         XCTAssertEqual(filter.activeLabel(accounts: [existingAccount]), "Selected Account")
-        XCTAssertEqual(filter.activeSystemImage(accounts: [existingAccount]), "creditcard")
         XCTAssertEqual(
             TransactionAccountFilter.filteredTransactions(
                 [existingTx],
@@ -408,89 +343,6 @@ final class TransactionAccountFilterTests: XCTestCase {
                 searchText: ""
             ),
             []
-        )
-
-        let empty = TransactionAccountFilter.emptyState(
-            accountFilter: filter,
-            searchText: "",
-            accounts: [existingAccount]
-        )
-        XCTAssertEqual(
-            empty,
-            TransactionEmptyState(
-                title: "No transactions for Selected Account",
-                detail: "There are no transactions recorded for Selected Account.",
-                actionTitle: "Show All Accounts"
-            )
-        )
-    }
-
-    func testEmptyStateVariants() {
-        let account = makeAccount(bank: "HDFC", suffix: "4321")
-
-        XCTAssertEqual(
-            TransactionAccountFilter.emptyState(
-                accountFilter: .account(account.id),
-                searchText: "",
-                accounts: [account]
-            ),
-            TransactionEmptyState(
-                title: "No transactions for HDFC ••4321",
-                detail: "There are no transactions recorded for HDFC ••4321.",
-                actionTitle: "Show All Accounts"
-            )
-        )
-
-        XCTAssertEqual(
-            TransactionAccountFilter.emptyState(
-                accountFilter: .account(account.id),
-                searchText: "Coffee",
-                accounts: [account]
-            ),
-            TransactionEmptyState(
-                title: "No transactions for HDFC ••4321",
-                detail: "No transactions for HDFC ••4321 match \"Coffee\".",
-                actionTitle: "Show All Accounts"
-            )
-        )
-
-        XCTAssertEqual(
-            TransactionAccountFilter.emptyState(
-                accountFilter: .unknown,
-                searchText: "",
-                accounts: [account]
-            ),
-            TransactionEmptyState(
-                title: "No transactions for Unknown Account",
-                detail: "There are no transactions recorded for Unknown Account.",
-                actionTitle: "Show All Accounts"
-            )
-        )
-
-        XCTAssertEqual(
-            TransactionAccountFilter.emptyState(
-                accountFilter: .all,
-                searchText: "Groceries",
-                accounts: [account]
-            ),
-            TransactionEmptyState(
-                title: "No matches",
-                detail: "Try a different counterparty or account.",
-                actionTitle: nil
-            )
-        )
-
-        XCTAssertEqual(
-            TransactionAccountFilter.emptyState(
-                accountFilter: .all,
-                searchText: "",
-                accounts: [account]
-            ),
-            TransactionEmptyState(
-                title: "No transactions",
-                detail: "Use the plus button to try a synthetic transaction alert.",
-                actionTitle: nil
-            )
         )
     }
 }

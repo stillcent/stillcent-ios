@@ -42,7 +42,7 @@ final class DirectionBSettingsAndPhase5Tests: XCTestCase {
         XCTAssertEqual(confirmed.enabledProfiles, ["core-en"])
 
         XCTAssertFalse(ExtractionValidationSettings.isStrictSpanCoordinatesEnabled(in: defaults))
-        ExtractionValidationSettings.setStrictSpanCoordinates(true, in: defaults)
+        defaults.set(true, forKey: ExtractionValidationSettings.strictSpanCoordinatesKey)
         XCTAssertTrue(ExtractionValidationSettings.isStrictSpanCoordinatesEnabled(in: defaults))
         ExtractionValidationSettings.reset(in: defaults)
         XCTAssertFalse(ExtractionValidationSettings.isStrictSpanCoordinatesEnabled(in: defaults))

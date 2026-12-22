@@ -6,8 +6,6 @@ import Foundation
 /// SMS or canonical notification body and excludes unambiguously non-transactional
 /// messages before inference.
 nonisolated enum SmsPrefilter {
-    static let policyID = "stillcent.alert-prefilter/2"
-
     enum Decision: String, Equatable, Sendable {
         case pass
         case exclude

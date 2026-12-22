@@ -13,13 +13,6 @@ enum ExtractionValidationSettings {
         return defaults.bool(forKey: strictSpanCoordinatesKey)
     }
 
-    nonisolated static func setStrictSpanCoordinates(
-        _ enabled: Bool,
-        in defaults: UserDefaults = .standard
-    ) {
-        defaults.set(enabled, forKey: strictSpanCoordinatesKey)
-    }
-
     nonisolated static func reset(in defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: strictSpanCoordinatesKey)
     }

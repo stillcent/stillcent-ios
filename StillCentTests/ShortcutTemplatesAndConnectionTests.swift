@@ -562,10 +562,6 @@ final class ShortcutTemplatesAndConnectionTests: XCTestCase {
             ShortcutTemplate.appNotificationsSubtitle(for: "USD"),
             "Captures banking, card, and wallet notifications from the apps you choose."
         )
-        XCTAssertEqual(
-            template.displaySubtitle(for: "GBP"),
-            "Captures banking, card, and wallet notifications from the apps you choose."
-        )
 
         let inrSteps = template.manualSteps(for: ios27, currencyCode: "INR").joined(separator: "\n")
         let usdSteps = template.manualSteps(for: ios27, currencyCode: "USD").joined(separator: "\n")

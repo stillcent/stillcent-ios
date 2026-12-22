@@ -129,10 +129,6 @@ enum AlertSourceIdentity {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    static func opaqueCandidateKey(sourceIdentity: String) -> String {
-        "alert_" + sha256(lengthDelimited([connector, "fallback:\(sourceIdentity)"]))
-    }
-
     static func lengthDelimited(_ values: [String]) -> Data {
         var output = Data()
         for value in values {

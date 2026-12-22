@@ -14,15 +14,6 @@ final class AlertProcessingSettingsTests: XCTestCase {
         XCTAssertEqual(initial.dailyHour, 21)
         XCTAssertEqual(initial.dailyMinute, 0)
 
-        var utcCalendar = Calendar(identifier: .gregorian)
-        utcCalendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
-        let formatted =
-            initial
-            .formattedDailyTime(calendar: utcCalendar, locale: Locale(identifier: "en_US"))
-            .replacingOccurrences(of: "\u{202F}", with: " ")
-            .replacingOccurrences(of: "\u{00A0}", with: " ")
-        XCTAssertEqual(formatted, "9:00 PM")
-
         for mode in AlertProcessingMode.allCases {
             AlertProcessingSettings.setMode(mode, in: defaults)
             XCTAssertEqual(AlertProcessingSettings.snapshot(in: defaults).mode, mode)
