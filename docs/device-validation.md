@@ -51,7 +51,8 @@ Run this checklist on a signed, Apple Intelligence-capable iPhone before treatin
    - Lock the iPhone (after first unlock since reboot) and send a synthetic alert; confirm Shortcuts saves it without unlocking, and opening StillCent processes the queued item.
    - Disable Apple Intelligence (or force-quit mid-drain), send a synthetic alert, re-enable Apple Intelligence, and open **Processing Details** (`AlertProcessingDetailView`) to inspect `Decision Trace`, stored attempt metadata, and retry behavior.
 
-## Store-Recovery and Migration Checks
+## Store-Recovery, Backup, and Migration Checks
 
 1. Launch a Debug build with `--ui-testing-store-unavailable` and verify **Local store unavailable** blocks UI and Shortcut imports without deleting or replacing existing store files. Remove the launch argument and relaunch to confirm clean recovery.
-2. Verify `SchemaMigrationTests` passes in Xcode / GitHub Actions CI so consecutive `StillCentSchemaV1`..`V8` stores migrate forward without data loss.
+2. Open **Settings → Privacy & Data → Export & Backup** and verify **Export CSV** (posted transactions), **Export Local Backup** (`stillcent.local-backup/1` JSON via Files), and **Restore Local Backup** (idempotent re-import skips existing records, invalid/corrupt files fail closed, and restore is disabled during active sync).
+3. Verify `SchemaMigrationTests` passes in Xcode / GitHub Actions CI so consecutive `StillCentSchemaV1`..`V8` stores migrate forward without data loss.

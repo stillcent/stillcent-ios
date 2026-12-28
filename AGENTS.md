@@ -19,7 +19,7 @@ This file is the single source of truth for all coding agents and contributors w
   - Valid `posted` extractions that resolve to a unique confirmed `SmsAccountAlias` and clear the 5-minute (`300` seconds) duplicate window `(accountID, direction, minorUnits, currency)` automatically persist `Transaction`, `SmsTransactionRevision`, and `.persisted` operation state.
   - Unresolved, ambiguous, abstained, invalid, interrupted, failed, or 300-second duplicate alerts retain source evidence and open or update a durable `SmsReviewCase`. Confirming or correcting in Review atomically saves `Transaction` and links/creates the confirmed `Account` and `SmsAccountAlias`.
   - Valid `none` extractions erase sensitive evidence (`InboxAlert.rawBody = ""`, redacted analysis and attempt request JSON) into body-free `tombstoned_none` tombstones.
-- **Idempotency & fail-closed recovery:** Ingestion, durable claims, review commands, and ledger edits are idempotent and crash-safe. Store startup failures leave existing database files untouched and pause imports instead of resetting or recreating an empty store.
+- **Idempotency & fail-closed recovery:** Ingestion, durable claims, review commands, ledger edits, and local JSON backup restores (`LocalLedgerBackupService`, `stillcent.local-backup/1`, raw alert bodies excluded by default, disabled during active sync) are idempotent and crash-safe. Store startup failures leave existing database files untouched and pause imports instead of resetting or recreating an empty store.
 
 ## Engineering & style rules
 

@@ -67,6 +67,13 @@ flowchart LR
     E -->|"abstain / unresolved / ambiguous / duplicate / error"| R["Needs Confirmation (4-Field Tap-Word Editor)"]
 ```
 
+## Local Export & Backup
+
+Under **Settings → Privacy & Data → Export & Backup**, StillCent provides 100% offline portability with zero cloud sync or network calls:
+
+- **CSV ledger export:** Exports posted (`confirmed`) transactions via the native system file saver (`fileExporter`) with RFC 4180 escaping, UTC timestamps, exact `Int64` minor-unit decimal formatting across all supported ISO-4217 currencies, counterparty, account, and capture channel.
+- **Versioned JSON backup & restore (`stillcent.local-backup/1`, `schema_version: 1`):** Exports accounts, aliases, and transactions into a versioned `.json` file with raw alert bodies excluded by default (`includes_raw_alert_bodies: false`). Local restore (`fileImporter`) is disabled while sync is active, validates files fail-closed before touching the store, and performs an atomic, duplicate-safe/idempotent SwiftData restore.
+
 ## Requirements & Local Setup
 
 - macOS 26+ with Xcode 26+, targeting iOS 26+ (with iOS 27+ unlocking Notification triggers and 1-tap shareable automations).
