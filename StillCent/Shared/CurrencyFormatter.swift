@@ -58,6 +58,23 @@ enum CurrencyFormatter {
         return NSDecimalNumber(decimal: Decimal(minorUnits) / divisor).stringValue
     }
 
+    /// Formats `Int64` minor units into an exact canonical decimal string using pure integer arithmetic
+    /// with zero floating-point math (for CSV export and deterministic ledger serialization).
+    nonisolated static func exactDecimalString(minorUnits: Int64, currencyCode: String) -> String {
+        let scale = supportedScales[currencyCode.uppercased()] ?? 2
+        let sign = minorUnits < 0 ? "-" : ""
+        let magnitude = minorUnits.magnitude
+        guard scale > 0 else {
+            return "\(sign)\(magnitude)"
+        }
+        let divisor = (0..<scale).reduce(UInt64(1)) { value, _ in value * 10 }
+        let whole = magnitude / divisor
+        let fraction = magnitude % divisor
+        let fractionString = String(fraction)
+        let padding = String(repeating: "0", count: max(0, scale - fractionString.count))
+        return "\(sign)\(whole).\(padding)\(fractionString)"
+    }
+
     nonisolated static func symbolName(for currencyCode: String, filled: Bool = false) -> String {
         let normalizedCode = currencyCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let base: String

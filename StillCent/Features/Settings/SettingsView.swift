@@ -445,6 +445,33 @@ struct SettingsView: View {
                 DirectionBHairlineRule()
 
                 NavigationLink {
+                    ExportAndBackupView()
+                } label: {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Export & Backup")
+                                .font(DirectionBFont.bodyMedium)
+                                .foregroundStyle(DirectionBColor.inkPrimary)
+                            Text("CSV ledger export and local JSON backup/restore")
+                                .font(DirectionBFont.caption)
+                                .foregroundStyle(DirectionBColor.inkMuted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(DirectionBColor.inkMuted)
+                    }
+                    .padding(14)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settings-export-backup-link")
+
+                DirectionBHairlineRule()
+
+                NavigationLink {
                     PrivacyDetailsView()
                 } label: {
                     HStack(spacing: 12) {
