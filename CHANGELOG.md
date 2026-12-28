@@ -2,6 +2,13 @@
 
 All notable changes to StillCent for iOS will be recorded here by Release Please.
 
+## [2.1.0](https://github.com/stillcent/stillcent-ios/compare/v2.0.0...v2.1.0) (2026-12-28)
+
+
+### Features
+
+* add local ledger CSV export and JSON backup/restore ([#49](https://github.com/stillcent/stillcent-ios/issues/49)) ([70ca599](https://github.com/stillcent/stillcent-ios/commit/70ca599e6647297945e2b1dc436ee95ce1aaa280))
+
 ## [2.0.0](https://github.com/stillcent/stillcent-ios/compare/v0.2.0...v2.0.0) (2026-12-24)
 
 
