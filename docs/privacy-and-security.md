@@ -38,6 +38,14 @@ If the store fails file-protection verification, cannot be opened, or was create
 2. Pauses UI access and Shortcuts imports (`ImportTransactionAlertIntent` and `ImportWalletTransactionIntent` fail closed with `localStoreUnavailable`).
 3. Presents `LocalStoreUnavailableView` with sanitized diagnostic codes (`safeCode` and `diagnosticCode` that never expose file paths or message text) and a **Retry Local Store** action.
 
+## Local export and backup
+
+**Settings → Privacy & Data → Export & Backup** (`LocalLedgerBackupService`, `ExportAndBackupView`) runs 100% offline through SwiftUI's native `fileExporter` and `fileImporter`:
+
+- **CSV export:** Exports only posted (`reviewState == .confirmed`) transactions with exact `Int64` minor-unit decimal formatting and RFC 4180 escaping.
+- **Versioned JSON backup (`stillcent.local-backup/1`, `schema_version: 1`):** Exports accounts, aliases, and transactions while excluding raw alert bodies by default (`includes_raw_alert_bodies: false`).
+- **Fail-closed local restore:** Disabled while alert sync is active. Rejects oversized, unreadable, malformed, unsupported/future-version, raw-alert-bearing, duplicate-ID, or referentially broken files before modifying the store, and commits valid restores atomically with duplicate-safe/idempotent deduplication and rollback on failure.
+
 ## Scoped local erasure
 
 **Settings → Privacy & Data → Erase All Local Data** (`LocalDataService.eraseAll()`) requires explicit confirmation, is disabled while live sync is running, resets `AlertSyncCoordinator`, `AlertProcessingSettings`, `AlertSourceSettings`, and sync notifications, increments `AlertIngestionService` processing epoch to invalidate any in-flight claims, and deletes all 21 SwiftData model types (transactions, linked cross-source alerts, accounts, aliases, alerts, operations, analyses, attempts, traces, results, gate decisions, review cases, feedback events, revisions, legacy snapshots, import receipts, contract release state, and historical V1–V4 audit records). Uninstalling the app removes the entire local container.
